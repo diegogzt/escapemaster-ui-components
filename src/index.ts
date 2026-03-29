@@ -1,0 +1,6 @@
+export * from "./components/ui"
+export * from "./components/layout"
+export * from "./components/content"
+export * from "./components/interactive"
+export { registry, getComponentBySlug, getAllComponents, getComponentSlugs, type RegistryComponent } from "./component-registry"
+export { cn } from "./lib/cn"
