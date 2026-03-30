@@ -2,7 +2,7 @@ import * as React from 'react';
 import React__default from 'react';
 
 interface GameProps {
-    game: {
+    game?: {
         id: string;
         name: string;
         city: string;
@@ -32,6 +32,7 @@ declare const GameCard: React__default.FC<GameProps>;
 interface GameGridProps extends React.HTMLAttributes<HTMLDivElement> {
     columns?: 2 | 3 | 4;
     lang?: string;
+    games?: GameProps['game'][];
 }
 declare const GameGrid: React.ForwardRefExoticComponent<GameGridProps & React.RefAttributes<HTMLDivElement>>;
 

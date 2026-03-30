@@ -3,6 +3,7 @@ import { Filter, SlidersHorizontal, X } from "lucide-react"
 import { cn } from "../../lib/cn"
 import { Button } from "../ui/Button"
 import { Badge } from "../ui/Badge"
+import { useCMSAware } from "../../hooks/useCMSAware"
 
 interface FilterOption {
   label: string
@@ -22,6 +23,16 @@ interface FilterState {
   duration: number | null
 }
 
+const CMS_THEMES: FilterOption[] = [
+  { label: "Terror", value: "terror" },
+  { label: "Aventura", value: "aventura" },
+  { label: "Misterio", value: "misterio" },
+  { label: "Sci-Fi", value: "sci-fi" },
+  { label: "Comedia", value: "comedia" },
+  { label: "Histórico", value: "historico" },
+  { label: "Infantil", value: "infantil" },
+]
+
 export const AdvancedFilters = React.forwardRef<HTMLDivElement, AdvancedFiltersProps>(
   ({ className, lang = "es", onApply, ...props }, ref) => {
     const [isOpen, setIsOpen] = React.useState(false)
@@ -32,14 +43,17 @@ export const AdvancedFilters = React.forwardRef<HTMLDivElement, AdvancedFiltersP
       priceRange: [0, 200],
       duration: null
     })
+    const { isCMSMode } = useCMSAware()
 
-    const themes: FilterOption[] = [
-      { label: lang === "es" ? "Terror" : "Horror", value: "terror" },
-      { label: lang === "es" ? "Aventura" : "Adventure", value: "aventura" },
-      { label: lang === "es" ? "Misterio" : "Mystery", value: "misterio" },
-      { label: lang === "es" ? "Sci-Fi" : "Sci-Fi", value: "sci-fi" },
-      { label: lang === "es" ? "Comedia" : "Comedy", value: "comedia" },
-    ]
+    const themes: FilterOption[] = isCMSMode
+      ? CMS_THEMES
+      : [
+          { label: lang === "es" ? "Terror" : "Horror", value: "terror" },
+          { label: lang === "es" ? "Aventura" : "Adventure", value: "aventura" },
+          { label: lang === "es" ? "Misterio" : "Mystery", value: "misterio" },
+          { label: lang === "es" ? "Sci-Fi" : "Sci-Fi", value: "sci-fi" },
+          { label: lang === "es" ? "Comedia" : "Comedy", value: "comedia" },
+        ]
 
     const difficulties: FilterOption[] = [
       { label: "1-2", value: "easy" },

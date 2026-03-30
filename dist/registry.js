@@ -207,40 +207,71 @@ var init_HeroSearchBar = __esm({
   }
 });
 
-// src/components/content/GameGrid.tsx
-var GameGrid_exports = {};
-__export(GameGrid_exports, {
-  GameGrid: () => GameGrid
-});
-var React4, import_jsx_runtime4, gridClasses, GameGrid;
-var init_GameGrid = __esm({
-  "src/components/content/GameGrid.tsx"() {
+// src/context/CMSContext.tsx
+var React4, import_jsx_runtime4, CMSContext;
+var init_CMSContext = __esm({
+  "src/context/CMSContext.tsx"() {
     "use strict";
     React4 = __toESM(require("react"));
-    init_cn();
     import_jsx_runtime4 = require("react/jsx-runtime");
-    gridClasses = {
-      2: "grid-cols-1 sm:grid-cols-2",
-      3: "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3",
-      4: "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
-    };
-    GameGrid = React4.forwardRef(
-      ({ className, columns = 3, ...props }, ref) => {
-        return /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
-          "div",
-          {
-            ref,
-            className: cn(
-              "grid gap-4 sm:gap-6",
-              gridClasses[columns],
-              className
-            ),
-            ...props
-          }
-        );
+    CMSContext = React4.createContext(null);
+  }
+});
+
+// src/hooks/useCMSAware.ts
+function useCMSAware(options) {
+  const context = React5.useContext(CMSContext);
+  const [isLoading, setIsLoading] = React5.useState(false);
+  const [error, setError] = React5.useState(null);
+  const [data, setData] = React5.useState(options?.defaultData || null);
+  if (!context) {
+    return {
+      isCMSMode: false,
+      lang: "es",
+      fetchCMSData: async () => null,
+      isLoading: false,
+      error: "Not in CMS context",
+      data: null,
+      setData: () => {
       }
-    );
-    GameGrid.displayName = "GameGrid";
+    };
+  }
+  const { isCMSMode, lang, fetchCMSData } = context;
+  const autoFetch = React5.useCallback(
+    async (slug, params) => {
+      if (!isCMSMode) return null;
+      setIsLoading(true);
+      setError(null);
+      try {
+        const result = await fetchCMSData(slug, params);
+        setData(result);
+        return result;
+      } catch (err) {
+        const errorMessage = err instanceof Error ? err.message : "Fetch failed";
+        setError(errorMessage);
+        return null;
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [isCMSMode, fetchCMSData]
+  );
+  return {
+    isCMSMode,
+    lang,
+    fetchCMSData: autoFetch,
+    isLoading,
+    error,
+    data,
+    setData
+  };
+}
+var React5;
+var init_useCMSAware = __esm({
+  "src/hooks/useCMSAware.ts"() {
+    "use strict";
+    React5 = __toESM(require("react"));
+    init_CMSContext();
   }
 });
 
@@ -249,94 +280,296 @@ var GameCard_exports = {};
 __export(GameCard_exports, {
   GameCard: () => GameCard
 });
-var import_react, import_lucide_react2, import_jsx_runtime5, GameCard;
+function GameCardSkeleton() {
+  return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "animate-pulse", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "aspect-[4/3] rounded-xl bg-gray-200 mb-3" }),
+    /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "space-y-2", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "h-4 bg-gray-200 rounded w-3/4" }),
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "h-3 bg-gray-200 rounded w-1/2" }),
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "h-3 bg-gray-200 rounded w-1/4" })
+    ] })
+  ] });
+}
+function GameCardContent({ game, lang, className }) {
+  const [liked, setLiked] = import_react.default.useState(false);
+  if (!game) return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(GameCardSkeleton, {});
+  return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("a", { href: `/${lang}/game/${game.id}`, className: cn("group block", className), children: [
+    /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "relative aspect-[4/3] rounded-xl overflow-hidden bg-gray-100 mb-3", children: [
+      game.images && game.images.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+        "img",
+        {
+          src: game.images[0],
+          alt: game.name,
+          className: "w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300",
+          loading: "lazy"
+        }
+      ) : /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "w-full h-full flex items-center justify-center bg-gray-100", children: /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("svg", { className: "w-10 h-10 text-gray-300", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.5", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("rect", { x: "3", y: "3", width: "18", height: "18", rx: "2" }),
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("circle", { cx: "8.5", cy: "8.5", r: "1.5" }),
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("path", { d: "m21 15-5-5L5 21" })
+      ] }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+        "button",
+        {
+          onClick: (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            setLiked(!liked);
+          },
+          className: "absolute top-3 right-3 w-8 h-8 flex items-center justify-center rounded-full bg-white/80 hover:bg-white hover:scale-110 transition-all shadow-sm z-10",
+          "aria-label": "Favorito",
+          children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(import_lucide_react2.Heart, { className: `w-4 h-4 ${liked ? "fill-red-500 text-red-500" : "text-gray-600"}` })
+        }
+      ),
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "absolute inset-x-0 bottom-0 p-3 opacity-0 group-hover:opacity-100 transition-opacity duration-200 bg-black/50 backdrop-blur-sm hidden sm:block", children: /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "flex items-center gap-3 text-white text-xs font-medium", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("span", { className: "flex items-center gap-1", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(import_lucide_react2.Timer, { className: "w-3.5 h-3.5" }),
+          game.duration > 0 ? `${game.duration} min` : "\u2014"
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("span", { className: "flex items-center gap-1", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(import_lucide_react2.Users, { className: "w-3.5 h-3.5" }),
+          game.players_min === 0 && game.players_max === 0 ? "?" : `${game.players_min}-${game.players_max}`
+        ] }),
+        game.themes?.slice(0, 2).map((t, i) => {
+          const label = typeof t === "string" ? t : t?.theme?.name || t?.name || "";
+          return label ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "bg-white/20 px-2 py-0.5 rounded-full capitalize", children: label }, i) : null;
+        })
+      ] }) })
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "space-y-1", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "flex items-start justify-between gap-2", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("h3", { className: "font-semibold text-[15px] text-tropical-text leading-snug line-clamp-1", children: game.name }),
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "flex items-center gap-1 shrink-0 mt-0.5", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(import_lucide_react2.Star, { className: "w-3.5 h-3.5 fill-current text-tropical-primary" }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "text-sm font-medium text-tropical-text", children: game.rating ? game.rating.toFixed(1) : "4.9" }),
+          game.reviews_count ? /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("span", { className: "text-xs text-tropical-text/40", children: [
+            "(",
+            game.reviews_count,
+            ")"
+          ] }) : null
+        ] })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("p", { className: "text-sm text-tropical-text/60 flex items-center gap-1", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(import_lucide_react2.MapPin, { className: "w-3.5 h-3.5" }),
+        game.city
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("p", { className: "text-sm text-tropical-text/60 sm:hidden", children: [
+        game.duration > 0 ? `${game.duration} min` : "",
+        " \xB7 ",
+        game.players_min,
+        "-",
+        game.players_max,
+        " jug."
+      ] }),
+      game.price_min > 0 && /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("p", { className: "text-sm text-tropical-text pt-1", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("span", { className: "font-semibold", children: [
+          game.price_min,
+          "\u20AC"
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "text-tropical-text/60 font-normal", children: game.pricing_model === "per_session" ? " / sesi\xF3n" : " / persona" })
+      ] })
+    ] })
+  ] });
+}
+var import_react, import_lucide_react2, import_jsx_runtime5, MOCK_GAMES, GameCard;
 var init_GameCard = __esm({
   "src/components/content/GameCard.tsx"() {
     "use strict";
     import_react = __toESM(require("react"));
     import_lucide_react2 = require("lucide-react");
     init_cn();
+    init_useCMSAware();
     import_jsx_runtime5 = require("react/jsx-runtime");
+    MOCK_GAMES = [
+      {
+        id: "cms-preview-1",
+        name: "La Mansi\xF3n Encantada",
+        city: "Madrid",
+        players_min: 2,
+        players_max: 6,
+        duration: 60,
+        difficulty: 4,
+        price_min: 25,
+        images: ["https://images.unsplash.com/photo-1566928532775-89a41e2c67da?w=600&h=400&fit=crop"],
+        themes: [{ theme: { name: "Terror", slug: "terror" } }],
+        rating: 4.8,
+        reviews_count: 124,
+        pricing_model: "per_person"
+      },
+      {
+        id: "cms-preview-2",
+        name: "El Secreto del Fara\xF3n",
+        city: "Barcelona",
+        players_min: 3,
+        players_max: 8,
+        duration: 75,
+        difficulty: 3,
+        price_min: 28,
+        images: ["https://images.unsplash.com/photo-1576978085348-6d230e6c4a3a?w=600&h=400&fit=crop"],
+        themes: [{ theme: { name: "Aventura", slug: "aventura" } }],
+        rating: 4.6,
+        reviews_count: 89,
+        pricing_model: "per_person"
+      },
+      {
+        id: "cms-preview-3",
+        name: "Misi\xF3n Imposible",
+        city: "Valencia",
+        players_min: 4,
+        players_max: 10,
+        duration: 90,
+        difficulty: 5,
+        price_min: 22,
+        images: ["https://images.unsplash.com/photo-1587825140708-dfaf72ae4b04?w=600&h=400&fit=crop"],
+        themes: [{ theme: { name: "Sci-Fi", slug: "sci-fi" } }],
+        rating: 4.9,
+        reviews_count: 203,
+        pricing_model: "per_person"
+      }
+    ];
     GameCard = ({ game, lang = "es", className }) => {
-      const [liked, setLiked] = import_react.default.useState(false);
-      return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("a", { href: `/${lang}/game/${game.id}`, className: cn("group block", className), children: [
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "relative aspect-[4/3] rounded-xl overflow-hidden bg-gray-100 mb-3", children: [
-          game.images && game.images.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
-            "img",
-            {
-              src: game.images[0],
-              alt: game.name,
-              className: "w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300",
-              loading: "lazy"
-            }
-          ) : /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "w-full h-full flex items-center justify-center bg-gray-100", children: /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("svg", { className: "w-10 h-10 text-gray-300", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.5", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("rect", { x: "3", y: "3", width: "18", height: "18", rx: "2" }),
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("circle", { cx: "8.5", cy: "8.5", r: "1.5" }),
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("path", { d: "m21 15-5-5L5 21" })
-          ] }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
-            "button",
-            {
-              onClick: (e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                setLiked(!liked);
-              },
-              className: "absolute top-3 right-3 w-8 h-8 flex items-center justify-center rounded-full bg-white/80 hover:bg-white hover:scale-110 transition-all shadow-sm z-10",
-              "aria-label": "Favorito",
-              children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(import_lucide_react2.Heart, { className: `w-4 h-4 ${liked ? "fill-red-500 text-red-500" : "text-gray-600"}` })
-            }
-          ),
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "absolute inset-x-0 bottom-0 p-3 opacity-0 group-hover:opacity-100 transition-opacity duration-200 bg-black/50 backdrop-blur-sm hidden sm:block", children: /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "flex items-center gap-3 text-white text-xs font-medium", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("span", { className: "flex items-center gap-1", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(import_lucide_react2.Timer, { className: "w-3.5 h-3.5" }),
-              game.duration > 0 ? `${game.duration} min` : "\u2014"
-            ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("span", { className: "flex items-center gap-1", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(import_lucide_react2.Users, { className: "w-3.5 h-3.5" }),
-              game.players_min === 0 && game.players_max === 0 ? "?" : `${game.players_min}-${game.players_max}`
-            ] }),
-            game.themes?.slice(0, 2).map((t, i) => {
-              const label = typeof t === "string" ? t : t?.theme?.name || t?.name || "";
-              return label ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "bg-white/20 px-2 py-0.5 rounded-full capitalize", children: label }, i) : null;
-            })
-          ] }) })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "space-y-1", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "flex items-start justify-between gap-2", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("h3", { className: "font-semibold text-[15px] text-tropical-text leading-snug line-clamp-1", children: game.name }),
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "flex items-center gap-1 shrink-0 mt-0.5", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(import_lucide_react2.Star, { className: "w-3.5 h-3.5 fill-current text-tropical-primary" }),
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "text-sm font-medium text-tropical-text", children: game.rating ? game.rating.toFixed(1) : "4.9" }),
-              game.reviews_count ? /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("span", { className: "text-xs text-tropical-text/40", children: [
-                "(",
-                game.reviews_count,
-                ")"
-              ] }) : null
-            ] })
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("p", { className: "text-sm text-tropical-text/60 flex items-center gap-1", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(import_lucide_react2.MapPin, { className: "w-3.5 h-3.5" }),
-            game.city
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("p", { className: "text-sm text-tropical-text/60 sm:hidden", children: [
-            game.duration > 0 ? `${game.duration} min` : "",
-            " \xB7 ",
-            game.players_min,
-            "-",
-            game.players_max,
-            " jug."
-          ] }),
-          game.price_min > 0 && /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("p", { className: "text-sm text-tropical-text pt-1", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("span", { className: "font-semibold", children: [
-              game.price_min,
-              "\u20AC"
-            ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "text-tropical-text/60 font-normal", children: game.pricing_model === "per_session" ? " / sesi\xF3n" : " / persona" })
-          ] })
-        ] })
-      ] });
+      const { isCMSMode, data, isLoading } = useCMSAware();
+      if (isCMSMode && !game) {
+        const mockGame = MOCK_GAMES[Math.floor(Math.random() * MOCK_GAMES.length)];
+        return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(GameCardContent, { game: mockGame, lang, className });
+      }
+      if (!game) return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(GameCardSkeleton, {});
+      return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(GameCardContent, { game, lang, className });
     };
+  }
+});
+
+// src/components/content/GameGrid.tsx
+var GameGrid_exports = {};
+__export(GameGrid_exports, {
+  GameGrid: () => GameGrid
+});
+var React7, import_jsx_runtime6, gridClasses, MOCK_GAMES_FOR_GRID, GameGrid;
+var init_GameGrid = __esm({
+  "src/components/content/GameGrid.tsx"() {
+    "use strict";
+    React7 = __toESM(require("react"));
+    init_cn();
+    init_useCMSAware();
+    init_GameCard();
+    import_jsx_runtime6 = require("react/jsx-runtime");
+    gridClasses = {
+      2: "grid-cols-1 sm:grid-cols-2",
+      3: "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3",
+      4: "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+    };
+    MOCK_GAMES_FOR_GRID = [
+      {
+        id: "cms-grid-1",
+        name: "La Mansi\xF3n Encantada",
+        city: "Madrid",
+        players_min: 2,
+        players_max: 6,
+        duration: 60,
+        difficulty: 4,
+        price_min: 25,
+        images: ["https://images.unsplash.com/photo-1566928532775-89a41e2c67da?w=600&h=400&fit=crop"],
+        themes: [{ theme: { name: "Terror", slug: "terror" } }],
+        rating: 4.8,
+        reviews_count: 124,
+        pricing_model: "per_person"
+      },
+      {
+        id: "cms-grid-2",
+        name: "El Secreto del Fara\xF3n",
+        city: "Barcelona",
+        players_min: 3,
+        players_max: 8,
+        duration: 75,
+        difficulty: 3,
+        price_min: 28,
+        images: ["https://images.unsplash.com/photo-1576978085348-6d230e6c4a3a?w=600&h=400&fit=crop"],
+        themes: [{ theme: { name: "Aventura", slug: "aventura" } }],
+        rating: 4.6,
+        reviews_count: 89,
+        pricing_model: "per_person"
+      },
+      {
+        id: "cms-grid-3",
+        name: "Misi\xF3n Imposible",
+        city: "Valencia",
+        players_min: 4,
+        players_max: 10,
+        duration: 90,
+        difficulty: 5,
+        price_min: 22,
+        images: ["https://images.unsplash.com/photo-1587825140708-dfaf72ae4b04?w=600&h=400&fit=crop"],
+        themes: [{ theme: { name: "Sci-Fi", slug: "sci-fi" } }],
+        rating: 4.9,
+        reviews_count: 203,
+        pricing_model: "per_person"
+      },
+      {
+        id: "cms-grid-4",
+        name: "El Misterio del Biblioteca",
+        city: "Sevilla",
+        players_min: 2,
+        players_max: 4,
+        duration: 60,
+        difficulty: 2,
+        price_min: 20,
+        images: ["https://images.unsplash.com/photo-1481627834876-b7833e8f5570?w=600&h=400&fit=crop"],
+        themes: [{ theme: { name: "Misterio", slug: "misterio" } }],
+        rating: 4.7,
+        reviews_count: 156,
+        pricing_model: "per_person"
+      },
+      {
+        id: "cms-grid-5",
+        name: "Aventuras en el Espacio",
+        city: "Bilbao",
+        players_min: 3,
+        players_max: 6,
+        duration: 75,
+        difficulty: 4,
+        price_min: 30,
+        images: ["https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?w=600&h=400&fit=crop"],
+        themes: [{ theme: { name: "Sci-Fi", slug: "sci-fi" } }],
+        rating: 4.5,
+        reviews_count: 78,
+        pricing_model: "per_person"
+      },
+      {
+        id: "cms-grid-6",
+        name: "La Isla del Tesoro",
+        city: "M\xE1laga",
+        players_min: 4,
+        players_max: 8,
+        duration: 90,
+        difficulty: 3,
+        price_min: 24,
+        images: ["https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=600&h=400&fit=crop"],
+        themes: [{ theme: { name: "Aventura", slug: "aventura" } }],
+        rating: 4.4,
+        reviews_count: 92,
+        pricing_model: "per_person"
+      }
+    ];
+    GameGrid = React7.forwardRef(
+      ({ className, columns = 3, lang = "es", games, children, ...props }, ref) => {
+        const { isCMSMode } = useCMSAware();
+        const displayGames = games || (isCMSMode && !children ? MOCK_GAMES_FOR_GRID : []);
+        return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+          "div",
+          {
+            ref,
+            className: cn(
+              "grid gap-4 sm:gap-6",
+              gridClasses[columns],
+              className
+            ),
+            ...props,
+            children: displayGames.length > 0 ? displayGames.map((game, index) => game ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(GameCard, { game, lang }, game.id || index) : null) : children
+          }
+        );
+      }
+    );
+    GameGrid.displayName = "GameGrid";
   }
 });
 
@@ -345,13 +578,13 @@ var SectionContainer_exports = {};
 __export(SectionContainer_exports, {
   SectionContainer: () => SectionContainer
 });
-var React6, import_jsx_runtime6, bgClasses, paddingClasses, SectionContainer;
+var React8, import_jsx_runtime7, bgClasses, paddingClasses, SectionContainer;
 var init_SectionContainer = __esm({
   "src/components/layout/SectionContainer.tsx"() {
     "use strict";
-    React6 = __toESM(require("react"));
+    React8 = __toESM(require("react"));
     init_cn();
-    import_jsx_runtime6 = require("react/jsx-runtime");
+    import_jsx_runtime7 = require("react/jsx-runtime");
     bgClasses = {
       "white": "bg-white",
       "tropical-bg": "bg-tropical-bg",
@@ -366,9 +599,9 @@ var init_SectionContainer = __esm({
       "lg": "py-12 sm:py-16 lg:py-20",
       "xl": "py-16 sm:py-20 lg:py-24"
     };
-    SectionContainer = React6.forwardRef(
+    SectionContainer = React8.forwardRef(
       ({ className, background = "white", padding = "default", ...props }, ref) => {
-        return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+        return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
           "div",
           {
             ref,
@@ -391,13 +624,13 @@ var Container_exports = {};
 __export(Container_exports, {
   Container: () => Container
 });
-var React7, import_jsx_runtime7, sizeClasses, Container;
+var React9, import_jsx_runtime8, sizeClasses, Container;
 var init_Container = __esm({
   "src/components/layout/Container.tsx"() {
     "use strict";
-    React7 = __toESM(require("react"));
+    React9 = __toESM(require("react"));
     init_cn();
-    import_jsx_runtime7 = require("react/jsx-runtime");
+    import_jsx_runtime8 = require("react/jsx-runtime");
     sizeClasses = {
       sm: "max-w-3xl",
       default: "max-w-5xl",
@@ -405,9 +638,9 @@ var init_Container = __esm({
       xl: "max-w-7xl",
       full: "max-w-full"
     };
-    Container = React7.forwardRef(
+    Container = React9.forwardRef(
       ({ className, size = "default", ...props }, ref) => {
-        return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+        return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
           "div",
           {
             ref,
@@ -430,16 +663,16 @@ var SectionTitle_exports = {};
 __export(SectionTitle_exports, {
   SectionTitle: () => SectionTitle
 });
-var React8, import_jsx_runtime8, SectionTitle;
+var React10, import_jsx_runtime9, SectionTitle;
 var init_SectionTitle = __esm({
   "src/components/layout/SectionTitle.tsx"() {
     "use strict";
-    React8 = __toESM(require("react"));
+    React10 = __toESM(require("react"));
     init_cn();
-    import_jsx_runtime8 = require("react/jsx-runtime");
-    SectionTitle = React8.forwardRef(
+    import_jsx_runtime9 = require("react/jsx-runtime");
+    SectionTitle = React10.forwardRef(
       ({ className, title, subtitle, align = "center", ...props }, ref) => {
-        return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(
+        return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(
           "div",
           {
             ref,
@@ -452,8 +685,8 @@ var init_SectionTitle = __esm({
             ),
             ...props,
             children: [
-              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("h2", { className: "text-3xl sm:text-4xl lg:text-5xl font-black text-tropical-primary tracking-tight", children: title }),
-              subtitle && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { className: "mt-3 text-lg sm:text-xl text-tropical-text/70 max-w-2xl mx-auto", children: subtitle })
+              /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("h2", { className: "text-3xl sm:text-4xl lg:text-5xl font-black text-tropical-primary tracking-tight", children: title }),
+              subtitle && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { className: "mt-3 text-lg sm:text-xl text-tropical-text/70 max-w-2xl mx-auto", children: subtitle })
             ]
           }
         );
@@ -465,15 +698,15 @@ var init_SectionTitle = __esm({
 
 // src/components/ui/Badge.tsx
 function Badge({ className, variant, ...props }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: cn(badgeVariants({ variant }), className), ...props });
+  return /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: cn(badgeVariants({ variant }), className), ...props });
 }
-var import_class_variance_authority2, import_jsx_runtime9, badgeVariants;
+var import_class_variance_authority2, import_jsx_runtime10, badgeVariants;
 var init_Badge = __esm({
   "src/components/ui/Badge.tsx"() {
     "use strict";
     import_class_variance_authority2 = require("class-variance-authority");
     init_cn();
-    import_jsx_runtime9 = require("react/jsx-runtime");
+    import_jsx_runtime10 = require("react/jsx-runtime");
     badgeVariants = (0, import_class_variance_authority2.cva)(
       "inline-flex items-center rounded-md border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
       {
@@ -501,27 +734,38 @@ var AdvancedFilters_exports = {};
 __export(AdvancedFilters_exports, {
   AdvancedFilters: () => AdvancedFilters
 });
-var React9, import_lucide_react3, import_jsx_runtime10, AdvancedFilters;
+var React11, import_lucide_react3, import_jsx_runtime11, CMS_THEMES, AdvancedFilters;
 var init_AdvancedFilters = __esm({
   "src/components/interactive/AdvancedFilters.tsx"() {
     "use strict";
-    React9 = __toESM(require("react"));
+    React11 = __toESM(require("react"));
     import_lucide_react3 = require("lucide-react");
     init_cn();
     init_Button();
     init_Badge();
-    import_jsx_runtime10 = require("react/jsx-runtime");
-    AdvancedFilters = React9.forwardRef(
+    init_useCMSAware();
+    import_jsx_runtime11 = require("react/jsx-runtime");
+    CMS_THEMES = [
+      { label: "Terror", value: "terror" },
+      { label: "Aventura", value: "aventura" },
+      { label: "Misterio", value: "misterio" },
+      { label: "Sci-Fi", value: "sci-fi" },
+      { label: "Comedia", value: "comedia" },
+      { label: "Hist\xF3rico", value: "historico" },
+      { label: "Infantil", value: "infantil" }
+    ];
+    AdvancedFilters = React11.forwardRef(
       ({ className, lang = "es", onApply, ...props }, ref) => {
-        const [isOpen, setIsOpen] = React9.useState(false);
-        const [filters, setFilters] = React9.useState({
+        const [isOpen, setIsOpen] = React11.useState(false);
+        const [filters, setFilters] = React11.useState({
           city: "",
           theme: [],
           difficulty: [],
           priceRange: [0, 200],
           duration: null
         });
-        const themes = [
+        const { isCMSMode } = useCMSAware();
+        const themes = isCMSMode ? CMS_THEMES : [
           { label: lang === "es" ? "Terror" : "Horror", value: "terror" },
           { label: lang === "es" ? "Aventura" : "Adventure", value: "aventura" },
           { label: lang === "es" ? "Misterio" : "Mystery", value: "misterio" },
@@ -553,29 +797,29 @@ var init_AdvancedFilters = __esm({
             [key]: prev[key].includes(value) ? prev[key].filter((v) => v !== value) : [...prev[key], value]
           }));
         };
-        return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { ref, className: cn("w-full", className), ...props, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(
+        return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { ref, className: cn("w-full", className), ...props, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(
             Button,
             {
               variant: "outline",
               onClick: () => setIsOpen(!isOpen),
               className: "flex items-center gap-2",
               children: [
-                /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(import_lucide_react3.SlidersHorizontal, { className: "w-4 h-4" }),
+                /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(import_lucide_react3.SlidersHorizontal, { className: "w-4 h-4" }),
                 lang === "es" ? "Filtros" : "Filters",
-                (filters.theme.length > 0 || filters.difficulty.length > 0) && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Badge, { variant: "tropical", className: "ml-1", children: filters.theme.length + filters.difficulty.length })
+                (filters.theme.length > 0 || filters.difficulty.length > 0) && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Badge, { variant: "tropical", className: "ml-1", children: filters.theme.length + filters.difficulty.length })
               ]
             }
           ),
-          isOpen && /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "mt-4 p-4 bg-white rounded-xl shadow-lg border border-tropical-primary/10", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "flex items-center justify-between mb-4", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("h3", { className: "font-semibold text-tropical-text", children: lang === "es" ? "Filtros avanzados" : "Advanced filters" }),
-              /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("button", { onClick: () => setIsOpen(false), className: "p-1 hover:bg-tropical-primary/10 rounded", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(import_lucide_react3.X, { className: "w-4 h-4" }) })
+          isOpen && /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "mt-4 p-4 bg-white rounded-xl shadow-lg border border-tropical-primary/10", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "flex items-center justify-between mb-4", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("h3", { className: "font-semibold text-tropical-text", children: lang === "es" ? "Filtros avanzados" : "Advanced filters" }),
+              /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("button", { onClick: () => setIsOpen(false), className: "p-1 hover:bg-tropical-primary/10 rounded", children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(import_lucide_react3.X, { className: "w-4 h-4" }) })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "space-y-4", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { children: [
-                /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("label", { className: "block text-sm font-medium text-tropical-text mb-2", children: lang === "es" ? "Tem\xE1tica" : "Theme" }),
-                /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "flex flex-wrap gap-2", children: themes.map((theme) => /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "space-y-4", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { children: [
+                /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("label", { className: "block text-sm font-medium text-tropical-text mb-2", children: lang === "es" ? "Tem\xE1tica" : "Theme" }),
+                /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "flex flex-wrap gap-2", children: themes.map((theme) => /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
                   "button",
                   {
                     onClick: () => toggleArrayFilter("theme", theme.value),
@@ -588,9 +832,9 @@ var init_AdvancedFilters = __esm({
                   theme.value
                 )) })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { children: [
-                /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("label", { className: "block text-sm font-medium text-tropical-text mb-2", children: lang === "es" ? "Dificultad" : "Difficulty" }),
-                /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "flex flex-wrap gap-2", children: difficulties.map((diff) => /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
+              /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { children: [
+                /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("label", { className: "block text-sm font-medium text-tropical-text mb-2", children: lang === "es" ? "Dificultad" : "Difficulty" }),
+                /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "flex flex-wrap gap-2", children: difficulties.map((diff) => /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
                   "button",
                   {
                     onClick: () => toggleArrayFilter("difficulty", diff.value),
@@ -603,9 +847,9 @@ var init_AdvancedFilters = __esm({
                   diff.value
                 )) })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { children: [
-                /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("label", { className: "block text-sm font-medium text-tropical-text mb-2", children: lang === "es" ? "Ciudad" : "City" }),
-                /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
+              /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { children: [
+                /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("label", { className: "block text-sm font-medium text-tropical-text mb-2", children: lang === "es" ? "Ciudad" : "City" }),
+                /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
                   "input",
                   {
                     type: "text",
@@ -616,9 +860,9 @@ var init_AdvancedFilters = __esm({
                   }
                 )
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "flex gap-2 pt-2", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Button, { variant: "ghost", onClick: handleReset, className: "flex-1", children: lang === "es" ? "Resetear" : "Reset" }),
-                /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Button, { variant: "default", onClick: handleApply, className: "flex-1", children: lang === "es" ? "Aplicar" : "Apply" })
+              /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "flex gap-2 pt-2", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Button, { variant: "ghost", onClick: handleReset, className: "flex-1", children: lang === "es" ? "Resetear" : "Reset" }),
+                /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Button, { variant: "default", onClick: handleApply, className: "flex-1", children: lang === "es" ? "Aplicar" : "Apply" })
               ] })
             ] })
           ] })
@@ -634,51 +878,51 @@ var AuthStatus_exports = {};
 __export(AuthStatus_exports, {
   AuthStatus: () => AuthStatus
 });
-var React10, import_lucide_react4, import_jsx_runtime11, AuthStatus;
+var React12, import_lucide_react4, import_jsx_runtime12, AuthStatus;
 var init_AuthStatus = __esm({
   "src/components/interactive/AuthStatus.tsx"() {
     "use strict";
-    React10 = __toESM(require("react"));
+    React12 = __toESM(require("react"));
     import_lucide_react4 = require("lucide-react");
     init_cn();
     init_Button();
-    import_jsx_runtime11 = require("react/jsx-runtime");
-    AuthStatus = React10.forwardRef(
+    import_jsx_runtime12 = require("react/jsx-runtime");
+    AuthStatus = React12.forwardRef(
       ({ className, lang = "es", user = null, onLogin, onLogout, ...props }, ref) => {
         if (user) {
-          return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { ref, className: cn("flex items-center gap-3", className), ...props, children: [
-            /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(
+          return /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { ref, className: cn("flex items-center gap-3", className), ...props, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(
               "a",
               {
                 href: `/${lang}/dashboard`,
                 className: "flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-tropical-primary/10 transition-colors",
                 children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(import_lucide_react4.Heart, { className: "w-4 h-4 text-tropical-primary" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "text-sm font-medium text-tropical-text hidden sm:inline", children: lang === "es" ? "Mis favoritos" : "Favorites" })
+                  /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(import_lucide_react4.Heart, { className: "w-4 h-4 text-tropical-primary" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "text-sm font-medium text-tropical-text hidden sm:inline", children: lang === "es" ? "Mis favoritos" : "Favorites" })
                 ]
               }
             ),
-            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
               "a",
               {
                 href: `/${lang}/dashboard`,
                 className: "flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-tropical-primary/10 transition-colors",
-                children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(import_lucide_react4.Settings, { className: "w-4 h-4 text-tropical-primary" })
+                children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(import_lucide_react4.Settings, { className: "w-4 h-4 text-tropical-primary" })
               }
             ),
-            /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "flex items-center gap-2 pl-3 border-l border-tropical-primary/20", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "w-8 h-8 rounded-full bg-tropical-primary flex items-center justify-center", children: user.avatar ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("img", { src: user.avatar, alt: user.name || "", className: "w-full h-full rounded-full object-cover" }) : /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(import_lucide_react4.User, { className: "w-4 h-4 text-white" }) }),
-              /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "text-sm font-medium text-tropical-text hidden sm:inline", children: user.name || user.email })
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "flex items-center gap-2 pl-3 border-l border-tropical-primary/20", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "w-8 h-8 rounded-full bg-tropical-primary flex items-center justify-center", children: user.avatar ? /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("img", { src: user.avatar, alt: user.name || "", className: "w-full h-full rounded-full object-cover" }) : /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(import_lucide_react4.User, { className: "w-4 h-4 text-white" }) }),
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "text-sm font-medium text-tropical-text hidden sm:inline", children: user.name || user.email })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Button, { variant: "ghost", size: "sm", onClick: onLogout, className: "text-tropical-text/60", children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(import_lucide_react4.LogOut, { className: "w-4 h-4" }) })
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Button, { variant: "ghost", size: "sm", onClick: onLogout, className: "text-tropical-text/60", children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(import_lucide_react4.LogOut, { className: "w-4 h-4" }) })
           ] });
         }
-        return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { ref, className: cn("flex items-center gap-2", className), ...props, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(Button, { variant: "ghost", onClick: onLogin, className: "text-tropical-text", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(import_lucide_react4.LogIn, { className: "w-4 h-4 mr-2" }),
+        return /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { ref, className: cn("flex items-center gap-2", className), ...props, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(Button, { variant: "ghost", onClick: onLogin, className: "text-tropical-text", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(import_lucide_react4.LogIn, { className: "w-4 h-4 mr-2" }),
             lang === "es" ? "Iniciar sesi\xF3n" : "Login"
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Button, { variant: "default", onClick: onLogin, children: lang === "es" ? "Registrarse" : "Sign up" })
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Button, { variant: "default", onClick: onLogin, children: lang === "es" ? "Registrarse" : "Sign up" })
         ] });
       }
     );
@@ -691,21 +935,21 @@ var BookingWidget_exports = {};
 __export(BookingWidget_exports, {
   BookingWidget: () => BookingWidget
 });
-var React11, import_lucide_react5, import_jsx_runtime12, BookingWidget;
+var React13, import_lucide_react5, import_jsx_runtime13, BookingWidget;
 var init_BookingWidget = __esm({
   "src/components/interactive/BookingWidget.tsx"() {
     "use strict";
-    React11 = __toESM(require("react"));
+    React13 = __toESM(require("react"));
     import_lucide_react5 = require("lucide-react");
     init_cn();
     init_Button();
-    import_jsx_runtime12 = require("react/jsx-runtime");
-    BookingWidget = React11.forwardRef(
+    import_jsx_runtime13 = require("react/jsx-runtime");
+    BookingWidget = React13.forwardRef(
       ({ className, lang = "es", room, onBook, ...props }, ref) => {
-        const [selectedDate, setSelectedDate] = React11.useState("");
-        const [selectedTime, setSelectedTime] = React11.useState("");
-        const [players, setPlayers] = React11.useState(room?.minPlayers || 2);
-        const [step, setStep] = React11.useState(1);
+        const [selectedDate, setSelectedDate] = React13.useState("");
+        const [selectedTime, setSelectedTime] = React13.useState("");
+        const [players, setPlayers] = React13.useState(room?.minPlayers || 2);
+        const [step, setStep] = React13.useState(1);
         const today = /* @__PURE__ */ new Date();
         const dates = Array.from({ length: 14 }, (_, i) => {
           const date = new Date(today);
@@ -730,28 +974,28 @@ var init_BookingWidget = __esm({
             onBook?.({ date: selectedDate, time: selectedTime, players });
           }
         };
-        return /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(
+        return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(
           "div",
           {
             ref,
             className: cn("bg-white rounded-2xl shadow-lg p-5 border border-tropical-primary/10", className),
             ...props,
             children: [
-              /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "flex items-baseline justify-between mb-4", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("h3", { className: "text-lg font-bold text-tropical-text", children: lang === "es" ? "Reservar" : "Book" }),
-                room && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("p", { className: "text-2xl font-bold text-tropical-primary", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "flex items-baseline justify-between mb-4", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("h3", { className: "text-lg font-bold text-tropical-text", children: lang === "es" ? "Reservar" : "Book" }),
+                room && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("p", { className: "text-2xl font-bold text-tropical-primary", children: [
                   room.price,
                   "\u20AC",
-                  /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "text-sm font-normal text-tropical-text/60", children: lang === "es" ? " / persona" : " / person" })
+                  /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "text-sm font-normal text-tropical-text/60", children: lang === "es" ? " / persona" : " / person" })
                 ] })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "space-y-4", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("label", { className: "flex items-center gap-2 text-sm font-medium text-tropical-text mb-2", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(import_lucide_react5.Calendar, { className: "w-4 h-4 text-tropical-primary" }),
+              /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "space-y-4", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("label", { className: "flex items-center gap-2 text-sm font-medium text-tropical-text mb-2", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(import_lucide_react5.Calendar, { className: "w-4 h-4 text-tropical-primary" }),
                     lang === "es" ? "Fecha" : "Date"
                   ] }),
-                  /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "flex gap-2 overflow-x-auto pb-2", children: dates.map((date) => /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
+                  /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "flex gap-2 overflow-x-auto pb-2", children: dates.map((date) => /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
                     "button",
                     {
                       onClick: () => {
@@ -767,12 +1011,12 @@ var init_BookingWidget = __esm({
                     date.value
                   )) })
                 ] }),
-                selectedDate && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("label", { className: "flex items-center gap-2 text-sm font-medium text-tropical-text mb-2", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(import_lucide_react5.Clock, { className: "w-4 h-4 text-tropical-primary" }),
+                selectedDate && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("label", { className: "flex items-center gap-2 text-sm font-medium text-tropical-text mb-2", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(import_lucide_react5.Clock, { className: "w-4 h-4 text-tropical-primary" }),
                     lang === "es" ? "Hora" : "Time"
                   ] }),
-                  /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "grid grid-cols-4 gap-2", children: times.map((slot) => /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
+                  /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "grid grid-cols-4 gap-2", children: times.map((slot) => /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
                     "button",
                     {
                       onClick: () => slot.available && setSelectedTime(slot.time),
@@ -786,13 +1030,13 @@ var init_BookingWidget = __esm({
                     slot.time
                   )) })
                 ] }),
-                selectedTime && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("label", { className: "flex items-center gap-2 text-sm font-medium text-tropical-text mb-2", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(import_lucide_react5.Users, { className: "w-4 h-4 text-tropical-primary" }),
+                selectedTime && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("label", { className: "flex items-center gap-2 text-sm font-medium text-tropical-text mb-2", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(import_lucide_react5.Users, { className: "w-4 h-4 text-tropical-primary" }),
                     lang === "es" ? "Jugadores" : "Players"
                   ] }),
-                  /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "flex items-center gap-3", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
+                  /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "flex items-center gap-3", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
                       "button",
                       {
                         onClick: () => setPlayers((p) => Math.max(room?.minPlayers || 1, p - 1)),
@@ -800,8 +1044,8 @@ var init_BookingWidget = __esm({
                         children: "-"
                       }
                     ),
-                    /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "text-xl font-bold text-tropical-text w-12 text-center", children: players }),
-                    /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
+                    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "text-xl font-bold text-tropical-text w-12 text-center", children: players }),
+                    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
                       "button",
                       {
                         onClick: () => setPlayers((p) => Math.min(room?.maxPlayers || 10, p + 1)),
@@ -811,22 +1055,22 @@ var init_BookingWidget = __esm({
                     )
                   ] })
                 ] }),
-                selectedDate && selectedTime && room && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "pt-4 border-t border-tropical-primary/10", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "flex justify-between text-sm mb-4", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("span", { className: "text-tropical-text/60", children: [
+                selectedDate && selectedTime && room && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "pt-4 border-t border-tropical-primary/10", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "flex justify-between text-sm mb-4", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("span", { className: "text-tropical-text/60", children: [
                       room.price,
                       "\u20AC \xD7 ",
                       players,
                       " ",
                       lang === "es" ? "personas" : "players"
                     ] }),
-                    /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("span", { className: "font-bold text-tropical-text", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("span", { className: "font-bold text-tropical-text", children: [
                       room.price * players,
                       "\u20AC"
                     ] })
                   ] }),
-                  /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(Button, { variant: "cta", className: "w-full", onClick: handleBook, children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(import_lucide_react5.CreditCard, { className: "w-4 h-4 mr-2" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(Button, { variant: "cta", className: "w-full", onClick: handleBook, children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(import_lucide_react5.CreditCard, { className: "w-4 h-4 mr-2" }),
                     lang === "es" ? "Continuar al pago" : "Continue to payment"
                   ] })
                 ] })
@@ -845,21 +1089,21 @@ var ChatWidget_exports = {};
 __export(ChatWidget_exports, {
   ChatWidget: () => ChatWidget
 });
-var React12, import_lucide_react6, import_jsx_runtime13, ChatWidget;
+var React14, import_lucide_react6, import_jsx_runtime14, ChatWidget;
 var init_ChatWidget = __esm({
   "src/components/interactive/ChatWidget.tsx"() {
     "use strict";
-    React12 = __toESM(require("react"));
+    React14 = __toESM(require("react"));
     import_lucide_react6 = require("lucide-react");
     init_cn();
     init_Button();
-    import_jsx_runtime13 = require("react/jsx-runtime");
-    ChatWidget = React12.forwardRef(
+    import_jsx_runtime14 = require("react/jsx-runtime");
+    ChatWidget = React14.forwardRef(
       ({ className, lang = "es", roomName, roomId, ...props }, ref) => {
-        const [isOpen, setIsOpen] = React12.useState(false);
-        const [isMinimized, setIsMinimized] = React12.useState(false);
-        const [message, setMessage] = React12.useState("");
-        const [messages, setMessages] = React12.useState([
+        const [isOpen, setIsOpen] = React14.useState(false);
+        const [isMinimized, setIsMinimized] = React14.useState(false);
+        const [message, setMessage] = React14.useState("");
+        const [messages, setMessages] = React14.useState([
           {
             id: "1",
             text: lang === "es" ? "\xA1Hola! \xBFTienes alguna pregunta sobre esta sala?" : "Hi! Do you have any questions about this room?",
@@ -867,11 +1111,11 @@ var init_ChatWidget = __esm({
             timestamp: /* @__PURE__ */ new Date()
           }
         ]);
-        const messagesEndRef = React12.useRef(null);
+        const messagesEndRef = React14.useRef(null);
         const scrollToBottom = () => {
           messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
         };
-        React12.useEffect(() => {
+        React14.useEffect(() => {
           scrollToBottom();
         }, [messages]);
         const handleSend = () => {
@@ -895,18 +1139,18 @@ var init_ChatWidget = __esm({
           }, 1e3);
         };
         if (!isOpen) {
-          return /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { ref, className: cn("fixed bottom-6 right-6 z-50", className), ...props, children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+          return /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { ref, className: cn("fixed bottom-6 right-6 z-50", className), ...props, children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
             Button,
             {
               variant: "default",
               size: "icon",
               className: "w-14 h-14 rounded-full shadow-lg bg-tropical-primary hover:bg-tropical-primary/90",
               onClick: () => setIsOpen(true),
-              children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(import_lucide_react6.MessageCircle, { className: "w-6 h-6 text-white" })
+              children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(import_lucide_react6.MessageCircle, { className: "w-6 h-6 text-white" })
             }
           ) });
         }
-        return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(
+        return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(
           "div",
           {
             ref,
@@ -917,47 +1161,47 @@ var init_ChatWidget = __esm({
             ),
             ...props,
             children: [
-              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "bg-tropical-primary p-4 flex items-center justify-between", children: isMinimized ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+              /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { className: "bg-tropical-primary p-4 flex items-center justify-between", children: isMinimized ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
                 "button",
                 {
                   onClick: () => setIsMinimized(false),
                   className: "w-full h-full flex items-center justify-center",
-                  children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(import_lucide_react6.MessageCircle, { className: "w-6 h-6 text-white" })
+                  children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(import_lucide_react6.MessageCircle, { className: "w-6 h-6 text-white" })
                 }
-              ) : /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(import_jsx_runtime13.Fragment, { children: [
-                /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("h4", { className: "text-white font-bold", children: roomName || (lang === "es" ? "Chat de ayuda" : "Support Chat") }),
-                  /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { className: "text-white/70 text-xs", children: lang === "es" ? "Respuesta en minutos" : "Reply in minutes" })
+              ) : /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(import_jsx_runtime14.Fragment, { children: [
+                /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("h4", { className: "text-white font-bold", children: roomName || (lang === "es" ? "Chat de ayuda" : "Support Chat") }),
+                  /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("p", { className: "text-white/70 text-xs", children: lang === "es" ? "Respuesta en minutos" : "Reply in minutes" })
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "flex items-center gap-2", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+                /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "flex items-center gap-2", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
                     "button",
                     {
                       onClick: () => setIsMinimized(true),
                       className: "p-2 hover:bg-white/20 rounded-lg transition-colors",
-                      children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(import_lucide_react6.Minimize2, { className: "w-4 h-4 text-white" })
+                      children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(import_lucide_react6.Minimize2, { className: "w-4 h-4 text-white" })
                     }
                   ),
-                  /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+                  /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
                     "button",
                     {
                       onClick: () => setIsOpen(false),
                       className: "p-2 hover:bg-white/20 rounded-lg transition-colors",
-                      children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(import_lucide_react6.X, { className: "w-4 h-4 text-white" })
+                      children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(import_lucide_react6.X, { className: "w-4 h-4 text-white" })
                     }
                   )
                 ] })
               ] }) }),
-              !isMinimized && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(import_jsx_runtime13.Fragment, { children: [
-                /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "flex-1 overflow-y-auto p-4 space-y-4", children: [
-                  messages.map((msg) => /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+              !isMinimized && /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(import_jsx_runtime14.Fragment, { children: [
+                /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "flex-1 overflow-y-auto p-4 space-y-4", children: [
+                  messages.map((msg) => /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
                     "div",
                     {
                       className: cn(
                         "flex",
                         msg.isUser ? "justify-end" : "justify-start"
                       ),
-                      children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+                      children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
                         "div",
                         {
                           className: cn(
@@ -970,10 +1214,10 @@ var init_ChatWidget = __esm({
                     },
                     msg.id
                   )),
-                  /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { ref: messagesEndRef })
+                  /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { ref: messagesEndRef })
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "p-4 border-t border-tropical-primary/10", children: /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "flex gap-2", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+                /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { className: "p-4 border-t border-tropical-primary/10", children: /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "flex gap-2", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
                     "input",
                     {
                       type: "text",
@@ -984,7 +1228,7 @@ var init_ChatWidget = __esm({
                       className: "flex-1 px-4 py-2 rounded-xl bg-tropical-card text-tropical-text text-sm outline-none focus:ring-2 focus:ring-tropical-primary/30"
                     }
                   ),
-                  /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Button, { variant: "default", size: "icon", onClick: handleSend, children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(import_lucide_react6.Send, { className: "w-4 h-4" }) })
+                  /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Button, { variant: "default", size: "icon", onClick: handleSend, children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(import_lucide_react6.Send, { className: "w-4 h-4" }) })
                 ] }) })
               ] })
             ]
@@ -1001,42 +1245,51 @@ var MapSearch_exports = {};
 __export(MapSearch_exports, {
   MapSearch: () => MapSearch
 });
-var React13, import_lucide_react7, import_jsx_runtime14, MapSearch;
+var React15, import_lucide_react7, import_jsx_runtime15, CMS_MAP_MARKERS, MapSearch;
 var init_MapSearch = __esm({
   "src/components/interactive/MapSearch.tsx"() {
     "use strict";
-    React13 = __toESM(require("react"));
+    React15 = __toESM(require("react"));
     import_lucide_react7 = require("lucide-react");
     init_cn();
     init_Button();
-    import_jsx_runtime14 = require("react/jsx-runtime");
-    MapSearch = React13.forwardRef(
+    init_useCMSAware();
+    import_jsx_runtime15 = require("react/jsx-runtime");
+    CMS_MAP_MARKERS = [
+      { id: "cms-map-1", name: "Escape Room Madrid Centro", lat: 40.4168, lng: -3.7038, city: "Madrid", price: 25, rating: 4.8 },
+      { id: "cms-map-2", name: "Adventure Escape Barcelona", lat: 41.3851, lng: 2.1734, city: "Barcelona", price: 22, rating: 4.6 },
+      { id: "cms-map-3", name: "Mystery Rooms Valencia", lat: 39.4699, lng: -0.3763, city: "Valencia", price: 28, rating: 4.9 },
+      { id: "cms-map-4", name: "Escape Challenge Sevilla", lat: 37.3891, lng: -5.9845, city: "Sevilla", price: 24, rating: 4.7 },
+      { id: "cms-map-5", name: "Quest Master Bilbao", lat: 43.263, lng: -2.935, city: "Bilbao", price: 26, rating: 4.5 }
+    ];
+    MapSearch = React15.forwardRef(
       ({ className, lang = "es", markers = [], center = [40.4168, -3.7038], zoom = 12, onMarkerClick, ...props }, ref) => {
-        const mapRef = React13.useRef(null);
-        const [mapZoom, setMapZoom] = React13.useState(zoom);
-        const [selectedMarker, setSelectedMarker] = React13.useState(null);
-        const defaultMarkers = markers.length > 0 ? markers : [
+        const mapRef = React15.useRef(null);
+        const [mapZoom, setMapZoom] = React15.useState(zoom);
+        const [selectedMarker, setSelectedMarker] = React15.useState(null);
+        const { isCMSMode } = useCMSAware();
+        const displayMarkers = markers.length > 0 ? markers : isCMSMode ? CMS_MAP_MARKERS : [
           { id: "1", name: "Escape Room Madrid Centro", lat: 40.4168, lng: -3.7038, city: "Madrid", price: 25, rating: 4.8 },
           { id: "2", name: "Adventure Escape", lat: 40.4298, lng: -3.6898, city: "Madrid", price: 22, rating: 4.6 },
           { id: "3", name: "Mystery Rooms", lat: 40.4088, lng: -3.7158, city: "Madrid", price: 28, rating: 4.9 }
         ];
         const handleZoomIn = () => setMapZoom((z) => Math.min(z + 2, 18));
         const handleZoomOut = () => setMapZoom((z) => Math.max(z - 2, 5));
-        return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(
+        return /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(
           "div",
           {
             ref,
             className: cn("relative w-full h-full min-h-[400px] bg-tropical-card rounded-2xl overflow-hidden", className),
             ...props,
             children: [
-              /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { ref: mapRef, className: "absolute inset-0 bg-gradient-to-br from-tropical-secondary/20 to-tropical-primary/20", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { className: "absolute inset-0", style: {
+              /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { ref: mapRef, className: "absolute inset-0 bg-gradient-to-br from-tropical-secondary/20 to-tropical-primary/20", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "absolute inset-0", style: {
                   backgroundImage: `
               radial-gradient(circle at 30% 40%, rgba(77, 184, 168, 0.1) 0%, transparent 50%),
               radial-gradient(circle at 70% 60%, rgba(0, 151, 178, 0.1) 0%, transparent 50%)
             `
                 } }),
-                defaultMarkers.map((marker) => /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
+                displayMarkers.map((marker) => /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
                   "button",
                   {
                     onClick: () => {
@@ -1051,15 +1304,15 @@ var init_MapSearch = __esm({
                       left: `${30 + (marker.lng + 3.7) * 100}%`,
                       top: `${50 - (marker.lat - 40.4) * 200}%`
                     },
-                    children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
+                    children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
                       "div",
                       {
                         className: cn(
                           "px-3 py-1.5 rounded-full shadow-lg text-sm font-bold whitespace-nowrap",
                           selectedMarker === marker.id ? "bg-tropical-primary text-white" : "bg-white text-tropical-text hover:bg-tropical-primary hover:text-white"
                         ),
-                        children: /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("span", { className: "flex items-center gap-1", children: [
-                          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(import_lucide_react7.MapPin, { className: "w-3.5 h-3.5" }),
+                        children: /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("span", { className: "flex items-center gap-1", children: [
+                          /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(import_lucide_react7.MapPin, { className: "w-3.5 h-3.5" }),
                           marker.price,
                           "\u20AC"
                         ] })
@@ -1068,27 +1321,27 @@ var init_MapSearch = __esm({
                   },
                   marker.id
                 )),
-                /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { className: "absolute bottom-4 left-4 right-4 flex justify-center", children: /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "bg-white/90 backdrop-blur-sm rounded-lg px-4 py-2 shadow-lg flex items-center gap-3", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(import_lucide_react7.Navigation, { className: "w-4 h-4 text-tropical-primary" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "text-sm text-tropical-text font-medium", children: lang === "es" ? "Arrastra para mover el mapa" : "Drag to move the map" })
+                /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "absolute bottom-4 left-4 right-4 flex justify-center", children: /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "bg-white/90 backdrop-blur-sm rounded-lg px-4 py-2 shadow-lg flex items-center gap-3", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(import_lucide_react7.Navigation, { className: "w-4 h-4 text-tropical-primary" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "text-sm text-tropical-text font-medium", children: lang === "es" ? "Arrastra para mover el mapa" : "Drag to move the map" })
                 ] }) })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "absolute top-4 right-4 flex flex-col gap-2", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Button, { variant: "default", size: "icon", onClick: handleZoomIn, className: "bg-white text-tropical-text hover:bg-tropical-primary hover:text-white", children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(import_lucide_react7.ZoomIn, { className: "w-4 h-4" }) }),
-                /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Button, { variant: "default", size: "icon", onClick: handleZoomOut, className: "bg-white text-tropical-text hover:bg-tropical-primary hover:text-white", children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(import_lucide_react7.ZoomOut, { className: "w-4 h-4" }) })
+              /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "absolute top-4 right-4 flex flex-col gap-2", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Button, { variant: "default", size: "icon", onClick: handleZoomIn, className: "bg-white text-tropical-text hover:bg-tropical-primary hover:text-white", children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(import_lucide_react7.ZoomIn, { className: "w-4 h-4" }) }),
+                /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Button, { variant: "default", size: "icon", onClick: handleZoomOut, className: "bg-white text-tropical-text hover:bg-tropical-primary hover:text-white", children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(import_lucide_react7.ZoomOut, { className: "w-4 h-4" }) })
               ] }),
-              selectedMarker && /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { className: "absolute bottom-20 left-4 right-4 bg-white rounded-xl shadow-lg p-4 animate-slide-up", children: /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "flex items-start justify-between", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("h4", { className: "font-bold text-tropical-text", children: defaultMarkers.find((m) => m.id === selectedMarker)?.name }),
-                  /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("p", { className: "text-sm text-tropical-text/60", children: defaultMarkers.find((m) => m.id === selectedMarker)?.city })
+              selectedMarker && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "absolute bottom-20 left-4 right-4 bg-white rounded-xl shadow-lg p-4 animate-slide-up", children: /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "flex items-start justify-between", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("h4", { className: "font-bold text-tropical-text", children: displayMarkers.find((m) => m.id === selectedMarker)?.name }),
+                  /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("p", { className: "text-sm text-tropical-text/60", children: displayMarkers.find((m) => m.id === selectedMarker)?.city })
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "text-right", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("p", { className: "text-lg font-bold text-tropical-primary", children: [
-                    defaultMarkers.find((m) => m.id === selectedMarker)?.price,
+                /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "text-right", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("p", { className: "text-lg font-bold text-tropical-primary", children: [
+                    displayMarkers.find((m) => m.id === selectedMarker)?.price,
                     "\u20AC"
                   ] }),
-                  /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("p", { className: "text-xs text-tropical-text/60", children: [
-                    defaultMarkers.find((m) => m.id === selectedMarker)?.rating,
+                  /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("p", { className: "text-xs text-tropical-text/60", children: [
+                    displayMarkers.find((m) => m.id === selectedMarker)?.rating,
                     " \u2605"
                   ] })
                 ] })
@@ -1107,19 +1360,19 @@ var UserDashboard_exports = {};
 __export(UserDashboard_exports, {
   UserDashboard: () => UserDashboard
 });
-var React14, import_lucide_react8, import_jsx_runtime15, UserDashboard;
+var React16, import_lucide_react8, import_jsx_runtime16, UserDashboard;
 var init_UserDashboard = __esm({
   "src/components/interactive/UserDashboard.tsx"() {
     "use strict";
-    React14 = __toESM(require("react"));
+    React16 = __toESM(require("react"));
     import_lucide_react8 = require("lucide-react");
     init_cn();
     init_Button();
     init_Badge();
-    import_jsx_runtime15 = require("react/jsx-runtime");
-    UserDashboard = React14.forwardRef(
+    import_jsx_runtime16 = require("react/jsx-runtime");
+    UserDashboard = React16.forwardRef(
       ({ className, lang = "es", user, bookings = [], favoritesCount = 0, onLogout, ...props }, ref) => {
-        const [activeTab, setActiveTab] = React14.useState("bookings");
+        const [activeTab, setActiveTab] = React16.useState("bookings");
         const defaultBookings = bookings.length > 0 ? bookings : [
           {
             id: "1",
@@ -1141,15 +1394,15 @@ var init_UserDashboard = __esm({
           { id: "favorites", label: lang === "es" ? "Favoritos" : "Favorites", icon: import_lucide_react8.Heart },
           { id: "settings", label: lang === "es" ? "Ajustes" : "Settings", icon: import_lucide_react8.Settings }
         ];
-        return /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { ref, className: cn("bg-white rounded-2xl shadow-lg overflow-hidden", className), ...props, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "bg-gradient-to-r from-tropical-primary to-tropical-secondary p-6", children: /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "flex items-center gap-4", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "w-16 h-16 rounded-full bg-white/20 flex items-center justify-center", children: user?.avatar ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("img", { src: user.avatar, alt: user.name || "", className: "w-full h-full rounded-full object-cover" }) : /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(import_lucide_react8.User, { className: "w-8 h-8 text-white" }) }),
-            /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("h2", { className: "text-xl font-bold text-white", children: user?.name || (lang === "es" ? "Usuario" : "User") }),
-              /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("p", { className: "text-white/70 text-sm", children: user?.email || "email@example.com" })
+        return /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { ref, className: cn("bg-white rounded-2xl shadow-lg overflow-hidden", className), ...props, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "bg-gradient-to-r from-tropical-primary to-tropical-secondary p-6", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "flex items-center gap-4", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "w-16 h-16 rounded-full bg-white/20 flex items-center justify-center", children: user?.avatar ? /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("img", { src: user.avatar, alt: user.name || "", className: "w-full h-full rounded-full object-cover" }) : /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(import_lucide_react8.User, { className: "w-8 h-8 text-white" }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("h2", { className: "text-xl font-bold text-white", children: user?.name || (lang === "es" ? "Usuario" : "User") }),
+              /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("p", { className: "text-white/70 text-sm", children: user?.email || "email@example.com" })
             ] })
           ] }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "flex border-b border-tropical-primary/10", children: tabs.map((tab) => /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(
+          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "flex border-b border-tropical-primary/10", children: tabs.map((tab) => /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(
             "button",
             {
               onClick: () => setActiveTab(tab.id),
@@ -1158,38 +1411,38 @@ var init_UserDashboard = __esm({
                 activeTab === tab.id ? "text-tropical-primary border-b-2 border-tropical-primary" : "text-tropical-text/60 hover:text-tropical-text"
               ),
               children: [
-                /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(tab.icon, { className: "w-4 h-4" }),
+                /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(tab.icon, { className: "w-4 h-4" }),
                 tab.label,
-                tab.id === "favorites" && favoritesCount > 0 && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Badge, { variant: "tropical", className: "ml-1", children: favoritesCount })
+                tab.id === "favorites" && favoritesCount > 0 && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Badge, { variant: "tropical", className: "ml-1", children: favoritesCount })
               ]
             },
             tab.id
           )) }),
-          /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "p-4", children: [
-            activeTab === "bookings" && /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "space-y-3", children: [
-              defaultBookings.map((booking) => /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(
+          /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "p-4", children: [
+            activeTab === "bookings" && /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "space-y-3", children: [
+              defaultBookings.map((booking) => /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(
                 "div",
                 {
                   className: "flex items-center justify-between p-3 rounded-xl bg-tropical-card hover:bg-tropical-primary/10 transition-colors",
                   children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "flex items-center gap-3", children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: cn(
+                    /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "flex items-center gap-3", children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: cn(
                         "w-10 h-10 rounded-lg flex items-center justify-center",
                         booking.status === "upcoming" ? "bg-tropical-primary/20" : booking.status === "completed" ? "bg-green-100" : "bg-red-100"
-                      ), children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(import_lucide_react8.Calendar, { className: cn(
+                      ), children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(import_lucide_react8.Calendar, { className: cn(
                         "w-5 h-5",
                         booking.status === "upcoming" ? "text-tropical-primary" : booking.status === "completed" ? "text-green-600" : "text-red-600"
                       ) }) }),
-                      /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { children: [
-                        /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("p", { className: "font-medium text-tropical-text", children: booking.roomName }),
-                        /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("p", { className: "text-xs text-tropical-text/60", children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { children: [
+                        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("p", { className: "font-medium text-tropical-text", children: booking.roomName }),
+                        /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("p", { className: "text-xs text-tropical-text/60", children: [
                           booking.date,
                           " \u2022 ",
                           booking.time
                         ] })
                       ] })
                     ] }),
-                    /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
+                    /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
                       Badge,
                       {
                         variant: booking.status === "upcoming" ? "tropical" : booking.status === "completed" ? "success" : "destructive",
@@ -1200,31 +1453,31 @@ var init_UserDashboard = __esm({
                 },
                 booking.id
               )),
-              /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(Button, { variant: "ghost", className: "w-full justify-between", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(Button, { variant: "ghost", className: "w-full justify-between", children: [
                 lang === "es" ? "Ver todas las reservas" : "View all bookings",
-                /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(import_lucide_react8.ChevronRight, { className: "w-4 h-4" })
+                /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(import_lucide_react8.ChevronRight, { className: "w-4 h-4" })
               ] })
             ] }),
-            activeTab === "favorites" && /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "text-center py-8", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(import_lucide_react8.Heart, { className: "w-12 h-12 text-tropical-primary/40 mx-auto mb-3" }),
-              /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("p", { className: "text-tropical-text/60", children: favoritesCount > 0 ? lang === "es" ? `${favoritesCount} salas favoritas` : `${favoritesCount} favorite rooms` : lang === "es" ? "A\xFAn no tienes favoritos" : "No favorites yet" }),
-              /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Button, { variant: "outline", className: "mt-4", children: lang === "es" ? "Explorar salas" : "Explore rooms" })
+            activeTab === "favorites" && /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "text-center py-8", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(import_lucide_react8.Heart, { className: "w-12 h-12 text-tropical-primary/40 mx-auto mb-3" }),
+              /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("p", { className: "text-tropical-text/60", children: favoritesCount > 0 ? lang === "es" ? `${favoritesCount} salas favoritas` : `${favoritesCount} favorite rooms` : lang === "es" ? "A\xFAn no tienes favoritos" : "No favorites yet" }),
+              /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Button, { variant: "outline", className: "mt-4", children: lang === "es" ? "Explorar salas" : "Explore rooms" })
             ] }),
-            activeTab === "settings" && /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "space-y-3", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("button", { className: "w-full flex items-center justify-between p-3 rounded-xl bg-tropical-card hover:bg-tropical-primary/10 transition-colors", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "text-tropical-text", children: lang === "es" ? "Editar perfil" : "Edit profile" }),
-                /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(import_lucide_react8.ChevronRight, { className: "w-4 h-4 text-tropical-text/40" })
+            activeTab === "settings" && /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "space-y-3", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("button", { className: "w-full flex items-center justify-between p-3 rounded-xl bg-tropical-card hover:bg-tropical-primary/10 transition-colors", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: "text-tropical-text", children: lang === "es" ? "Editar perfil" : "Edit profile" }),
+                /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(import_lucide_react8.ChevronRight, { className: "w-4 h-4 text-tropical-text/40" })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("button", { className: "w-full flex items-center justify-between p-3 rounded-xl bg-tropical-card hover:bg-tropical-primary/10 transition-colors", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "text-tropical-text", children: lang === "es" ? "Notificaciones" : "Notifications" }),
-                /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(import_lucide_react8.ChevronRight, { className: "w-4 h-4 text-tropical-text/40" })
+              /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("button", { className: "w-full flex items-center justify-between p-3 rounded-xl bg-tropical-card hover:bg-tropical-primary/10 transition-colors", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: "text-tropical-text", children: lang === "es" ? "Notificaciones" : "Notifications" }),
+                /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(import_lucide_react8.ChevronRight, { className: "w-4 h-4 text-tropical-text/40" })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("button", { className: "w-full flex items-center justify-between p-3 rounded-xl bg-tropical-card hover:bg-tropical-primary/10 transition-colors", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "text-tropical-text", children: lang === "es" ? "M\xE9todos de pago" : "Payment methods" }),
-                /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(import_lucide_react8.ChevronRight, { className: "w-4 h-4 text-tropical-text/40" })
+              /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("button", { className: "w-full flex items-center justify-between p-3 rounded-xl bg-tropical-card hover:bg-tropical-primary/10 transition-colors", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: "text-tropical-text", children: lang === "es" ? "M\xE9todos de pago" : "Payment methods" }),
+                /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(import_lucide_react8.ChevronRight, { className: "w-4 h-4 text-tropical-text/40" })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "pt-4 border-t border-tropical-primary/10", children: /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(Button, { variant: "ghost", onClick: onLogout, className: "w-full text-red-500 hover:text-red-600 hover:bg-red-50", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(import_lucide_react8.LogOut, { className: "w-4 h-4 mr-2" }),
+              /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "pt-4 border-t border-tropical-primary/10", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(Button, { variant: "ghost", onClick: onLogout, className: "w-full text-red-500 hover:text-red-600 hover:bg-red-50", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(import_lucide_react8.LogOut, { className: "w-4 h-4 mr-2" }),
                 lang === "es" ? "Cerrar sesi\xF3n" : "Logout"
               ] }) })
             ] })
@@ -1245,12 +1498,12 @@ __export(component_registry_exports, {
   registry: () => registry
 });
 module.exports = __toCommonJS(component_registry_exports);
-var React15 = __toESM(require("react"));
+var React17 = __toESM(require("react"));
 var registry = [
   {
     name: "Hero Banner",
     slug: "hero-banner",
-    component: React15.lazy(() => Promise.resolve().then(() => (init_HeroBanner(), HeroBanner_exports)).then((m) => ({ default: m.HeroBanner }))),
+    component: React17.lazy(() => Promise.resolve().then(() => (init_HeroBanner(), HeroBanner_exports)).then((m) => ({ default: m.HeroBanner }))),
     defaultProps: {
       title: "Escape Rooms en Espa\xF1a",
       subtitle: "Reserva las mejores experiencias de escape",
@@ -1262,14 +1515,14 @@ var registry = [
   {
     name: "Hero Search Bar",
     slug: "hero-search-bar",
-    component: React15.lazy(() => Promise.resolve().then(() => (init_HeroSearchBar(), HeroSearchBar_exports)).then((m) => ({ default: m.HeroSearchBar }))),
+    component: React17.lazy(() => Promise.resolve().then(() => (init_HeroSearchBar(), HeroSearchBar_exports)).then((m) => ({ default: m.HeroSearchBar }))),
     defaultProps: {},
     description: "Search form with location and query inputs"
   },
   {
     name: "Game Grid",
     slug: "game-grid",
-    component: React15.lazy(() => Promise.resolve().then(() => (init_GameGrid(), GameGrid_exports)).then((m) => ({ default: m.GameGrid }))),
+    component: React17.lazy(() => Promise.resolve().then(() => (init_GameGrid(), GameGrid_exports)).then((m) => ({ default: m.GameGrid }))),
     defaultProps: {
       columns: 3
     },
@@ -1278,14 +1531,14 @@ var registry = [
   {
     name: "Game Card",
     slug: "game-card",
-    component: React15.lazy(() => Promise.resolve().then(() => (init_GameCard(), GameCard_exports)).then((m) => ({ default: m.GameCard }))),
+    component: React17.lazy(() => Promise.resolve().then(() => (init_GameCard(), GameCard_exports)).then((m) => ({ default: m.GameCard }))),
     defaultProps: {},
     description: "Individual game/room card"
   },
   {
     name: "Section Container",
     slug: "section-container",
-    component: React15.lazy(() => Promise.resolve().then(() => (init_SectionContainer(), SectionContainer_exports)).then((m) => ({ default: m.SectionContainer }))),
+    component: React17.lazy(() => Promise.resolve().then(() => (init_SectionContainer(), SectionContainer_exports)).then((m) => ({ default: m.SectionContainer }))),
     defaultProps: {
       background: "white"
     },
@@ -1294,14 +1547,14 @@ var registry = [
   {
     name: "Container",
     slug: "container",
-    component: React15.lazy(() => Promise.resolve().then(() => (init_Container(), Container_exports)).then((m) => ({ default: m.Container }))),
+    component: React17.lazy(() => Promise.resolve().then(() => (init_Container(), Container_exports)).then((m) => ({ default: m.Container }))),
     defaultProps: {},
     description: "Max-width content container"
   },
   {
     name: "Section Title",
     slug: "section-title",
-    component: React15.lazy(() => Promise.resolve().then(() => (init_SectionTitle(), SectionTitle_exports)).then((m) => ({ default: m.SectionTitle }))),
+    component: React17.lazy(() => Promise.resolve().then(() => (init_SectionTitle(), SectionTitle_exports)).then((m) => ({ default: m.SectionTitle }))),
     defaultProps: {
       title: "T\xEDtulo de secci\xF3n",
       subtitle: ""
@@ -1311,42 +1564,42 @@ var registry = [
   {
     name: "Advanced Filters",
     slug: "advanced-filters",
-    component: React15.lazy(() => Promise.resolve().then(() => (init_AdvancedFilters(), AdvancedFilters_exports)).then((m) => ({ default: m.AdvancedFilters }))),
+    component: React17.lazy(() => Promise.resolve().then(() => (init_AdvancedFilters(), AdvancedFilters_exports)).then((m) => ({ default: m.AdvancedFilters }))),
     defaultProps: {},
     description: "Expandable filters for search"
   },
   {
     name: "Auth Status",
     slug: "auth-status",
-    component: React15.lazy(() => Promise.resolve().then(() => (init_AuthStatus(), AuthStatus_exports)).then((m) => ({ default: m.AuthStatus }))),
+    component: React17.lazy(() => Promise.resolve().then(() => (init_AuthStatus(), AuthStatus_exports)).then((m) => ({ default: m.AuthStatus }))),
     defaultProps: {},
     description: "Login/logout status display"
   },
   {
     name: "Booking Widget",
     slug: "booking-widget",
-    component: React15.lazy(() => Promise.resolve().then(() => (init_BookingWidget(), BookingWidget_exports)).then((m) => ({ default: m.BookingWidget }))),
+    component: React17.lazy(() => Promise.resolve().then(() => (init_BookingWidget(), BookingWidget_exports)).then((m) => ({ default: m.BookingWidget }))),
     defaultProps: {},
     description: "Date/time/players selection for booking"
   },
   {
     name: "Chat Widget",
     slug: "chat-widget",
-    component: React15.lazy(() => Promise.resolve().then(() => (init_ChatWidget(), ChatWidget_exports)).then((m) => ({ default: m.ChatWidget }))),
+    component: React17.lazy(() => Promise.resolve().then(() => (init_ChatWidget(), ChatWidget_exports)).then((m) => ({ default: m.ChatWidget }))),
     defaultProps: {},
     description: "Floating chat support widget"
   },
   {
     name: "Map Search",
     slug: "map-search",
-    component: React15.lazy(() => Promise.resolve().then(() => (init_MapSearch(), MapSearch_exports)).then((m) => ({ default: m.MapSearch }))),
+    component: React17.lazy(() => Promise.resolve().then(() => (init_MapSearch(), MapSearch_exports)).then((m) => ({ default: m.MapSearch }))),
     defaultProps: {},
     description: "Interactive map with room markers"
   },
   {
     name: "User Dashboard",
     slug: "user-dashboard",
-    component: React15.lazy(() => Promise.resolve().then(() => (init_UserDashboard(), UserDashboard_exports)).then((m) => ({ default: m.UserDashboard }))),
+    component: React17.lazy(() => Promise.resolve().then(() => (init_UserDashboard(), UserDashboard_exports)).then((m) => ({ default: m.UserDashboard }))),
     defaultProps: {},
     description: "User profile and bookings overview"
   }

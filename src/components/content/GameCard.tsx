@@ -1,9 +1,10 @@
 import React from 'react';
 import { MapPin, Users, Timer, Star, Heart } from 'lucide-react';
 import { cn } from "../../lib/cn";
+import { useCMSAware } from "../../hooks/useCMSAware";
 
 export interface GameProps {
-    game: {
+    game?: {
         id: string;
         name: string;
         city: string;
@@ -24,8 +25,71 @@ export interface GameProps {
     className?: string;
 }
 
-export const GameCard: React.FC<GameProps> = ({ game, lang = 'es', className }) => {
+const MOCK_GAMES = [
+    {
+        id: 'cms-preview-1',
+        name: 'La Mansión Encantada',
+        city: 'Madrid',
+        players_min: 2,
+        players_max: 6,
+        duration: 60,
+        difficulty: 4,
+        price_min: 25,
+        images: ['https://images.unsplash.com/photo-1566928532775-89a41e2c67da?w=600&h=400&fit=crop'],
+        themes: [{ theme: { name: 'Terror', slug: 'terror' } }],
+        rating: 4.8,
+        reviews_count: 124,
+        pricing_model: 'per_person' as const,
+    },
+    {
+        id: 'cms-preview-2',
+        name: 'El Secreto del Faraón',
+        city: 'Barcelona',
+        players_min: 3,
+        players_max: 8,
+        duration: 75,
+        difficulty: 3,
+        price_min: 28,
+        images: ['https://images.unsplash.com/photo-1576978085348-6d230e6c4a3a?w=600&h=400&fit=crop'],
+        themes: [{ theme: { name: 'Aventura', slug: 'aventura' } }],
+        rating: 4.6,
+        reviews_count: 89,
+        pricing_model: 'per_person' as const,
+    },
+    {
+        id: 'cms-preview-3',
+        name: 'Misión Imposible',
+        city: 'Valencia',
+        players_min: 4,
+        players_max: 10,
+        duration: 90,
+        difficulty: 5,
+        price_min: 22,
+        images: ['https://images.unsplash.com/photo-1587825140708-dfaf72ae4b04?w=600&h=400&fit=crop'],
+        themes: [{ theme: { name: 'Sci-Fi', slug: 'sci-fi' } }],
+        rating: 4.9,
+        reviews_count: 203,
+        pricing_model: 'per_person' as const,
+    },
+];
+
+function GameCardSkeleton() {
+    return (
+        <div className="animate-pulse">
+            <div className="aspect-[4/3] rounded-xl bg-gray-200 mb-3" />
+            <div className="space-y-2">
+                <div className="h-4 bg-gray-200 rounded w-3/4" />
+                <div className="h-3 bg-gray-200 rounded w-1/2" />
+                <div className="h-3 bg-gray-200 rounded w-1/4" />
+            </div>
+        </div>
+    );
+}
+
+function GameCardContent({ game, lang, className }: { game: GameProps['game']; lang: string; className?: string }) {
     const [liked, setLiked] = React.useState(false);
+
+    if (!game) return <GameCardSkeleton />;
 
     return (
         <a href={`/${lang}/game/${game.id}`} className={cn("group block", className)}>
@@ -102,4 +166,17 @@ export const GameCard: React.FC<GameProps> = ({ game, lang = 'es', className }) 
             </div>
         </a>
     );
+}
+
+export const GameCard: React.FC<GameProps> = ({ game, lang = 'es', className }) => {
+    const { isCMSMode, data, isLoading } = useCMSAware();
+
+    if (isCMSMode && !game) {
+        const mockGame = MOCK_GAMES[Math.floor(Math.random() * MOCK_GAMES.length)];
+        return <GameCardContent game={mockGame} lang={lang} className={className} />;
+    }
+
+    if (!game) return <GameCardSkeleton />;
+
+    return <GameCardContent game={game} lang={lang} className={className} />;
 };

@@ -2,6 +2,7 @@ import * as React from "react"
 import { MapPin, Navigation, ZoomIn, ZoomOut } from "lucide-react"
 import { cn } from "../../lib/cn"
 import { Button } from "../ui/Button"
+import { useCMSAware } from "../../hooks/useCMSAware"
 
 interface MapMarker {
   id: string
@@ -21,17 +22,30 @@ interface MapSearchProps extends React.HTMLAttributes<HTMLDivElement> {
   onMarkerClick?: (marker: MapMarker) => void
 }
 
+const CMS_MAP_MARKERS: MapMarker[] = [
+  { id: "cms-map-1", name: "Escape Room Madrid Centro", lat: 40.4168, lng: -3.7038, city: "Madrid", price: 25, rating: 4.8 },
+  { id: "cms-map-2", name: "Adventure Escape Barcelona", lat: 41.3851, lng: 2.1734, city: "Barcelona", price: 22, rating: 4.6 },
+  { id: "cms-map-3", name: "Mystery Rooms Valencia", lat: 39.4699, lng: -0.3763, city: "Valencia", price: 28, rating: 4.9 },
+  { id: "cms-map-4", name: "Escape Challenge Sevilla", lat: 37.3891, lng: -5.9845, city: "Sevilla", price: 24, rating: 4.7 },
+  { id: "cms-map-5", name: "Quest Master Bilbao", lat: 43.2630, lng: -2.9350, city: "Bilbao", price: 26, rating: 4.5 },
+]
+
 export const MapSearch = React.forwardRef<HTMLDivElement, MapSearchProps>(
   ({ className, lang = "es", markers = [], center = [40.4168, -3.7038], zoom = 12, onMarkerClick, ...props }, ref) => {
     const mapRef = React.useRef<HTMLDivElement>(null)
     const [mapZoom, setMapZoom] = React.useState(zoom)
     const [selectedMarker, setSelectedMarker] = React.useState<string | null>(null)
+    const { isCMSMode } = useCMSAware()
 
-    const defaultMarkers: MapMarker[] = markers.length > 0 ? markers : [
-      { id: "1", name: "Escape Room Madrid Centro", lat: 40.4168, lng: -3.7038, city: "Madrid", price: 25, rating: 4.8 },
-      { id: "2", name: "Adventure Escape", lat: 40.4298, lng: -3.6898, city: "Madrid", price: 22, rating: 4.6 },
-      { id: "3", name: "Mystery Rooms", lat: 40.4088, lng: -3.7158, city: "Madrid", price: 28, rating: 4.9 },
-    ]
+    const displayMarkers = markers.length > 0 
+      ? markers 
+      : isCMSMode 
+        ? CMS_MAP_MARKERS 
+        : [
+            { id: "1", name: "Escape Room Madrid Centro", lat: 40.4168, lng: -3.7038, city: "Madrid", price: 25, rating: 4.8 },
+            { id: "2", name: "Adventure Escape", lat: 40.4298, lng: -3.6898, city: "Madrid", price: 22, rating: 4.6 },
+            { id: "3", name: "Mystery Rooms", lat: 40.4088, lng: -3.7158, city: "Madrid", price: 28, rating: 4.9 },
+          ]
 
     const handleZoomIn = () => setMapZoom(z => Math.min(z + 2, 18))
     const handleZoomOut = () => setMapZoom(z => Math.max(z - 2, 5))
@@ -50,7 +64,7 @@ export const MapSearch = React.forwardRef<HTMLDivElement, MapSearchProps>(
             `
           }} />
           
-          {defaultMarkers.map((marker) => (
+          {displayMarkers.map((marker) => (
             <button
               key={marker.id}
               onClick={() => {
@@ -106,19 +120,19 @@ export const MapSearch = React.forwardRef<HTMLDivElement, MapSearchProps>(
             <div className="flex items-start justify-between">
               <div>
                 <h4 className="font-bold text-tropical-text">
-                  {defaultMarkers.find(m => m.id === selectedMarker)?.name}
-                </h4>
-                <p className="text-sm text-tropical-text/60">
-                  {defaultMarkers.find(m => m.id === selectedMarker)?.city}
-                </p>
-              </div>
-              <div className="text-right">
-                <p className="text-lg font-bold text-tropical-primary">
-                  {defaultMarkers.find(m => m.id === selectedMarker)?.price}€
-                </p>
-                <p className="text-xs text-tropical-text/60">
-                  {defaultMarkers.find(m => m.id === selectedMarker)?.rating} ★
-                </p>
+{displayMarkers.find(m => m.id === selectedMarker)?.name}
+                  </h4>
+                  <p className="text-sm text-tropical-text/60">
+                    {displayMarkers.find(m => m.id === selectedMarker)?.city}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="text-lg font-bold text-tropical-primary">
+                    {displayMarkers.find(m => m.id === selectedMarker)?.price}€
+                  </p>
+                  <p className="text-xs text-tropical-text/60">
+                    {displayMarkers.find(m => m.id === selectedMarker)?.rating} ★
+                  </p>
               </div>
             </div>
           </div>

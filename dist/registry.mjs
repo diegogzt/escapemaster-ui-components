@@ -184,40 +184,70 @@ var init_HeroSearchBar = __esm({
   }
 });
 
-// src/components/content/GameGrid.tsx
-var GameGrid_exports = {};
-__export(GameGrid_exports, {
-  GameGrid: () => GameGrid
-});
+// src/context/CMSContext.tsx
 import * as React4 from "react";
 import { jsx as jsx4 } from "react/jsx-runtime";
-var gridClasses, GameGrid;
-var init_GameGrid = __esm({
-  "src/components/content/GameGrid.tsx"() {
+var CMSContext;
+var init_CMSContext = __esm({
+  "src/context/CMSContext.tsx"() {
     "use strict";
-    init_cn();
-    gridClasses = {
-      2: "grid-cols-1 sm:grid-cols-2",
-      3: "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3",
-      4: "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
-    };
-    GameGrid = React4.forwardRef(
-      ({ className, columns = 3, ...props }, ref) => {
-        return /* @__PURE__ */ jsx4(
-          "div",
-          {
-            ref,
-            className: cn(
-              "grid gap-4 sm:gap-6",
-              gridClasses[columns],
-              className
-            ),
-            ...props
-          }
-        );
+    CMSContext = React4.createContext(null);
+  }
+});
+
+// src/hooks/useCMSAware.ts
+import * as React5 from "react";
+function useCMSAware(options) {
+  const context = React5.useContext(CMSContext);
+  const [isLoading, setIsLoading] = React5.useState(false);
+  const [error, setError] = React5.useState(null);
+  const [data, setData] = React5.useState(options?.defaultData || null);
+  if (!context) {
+    return {
+      isCMSMode: false,
+      lang: "es",
+      fetchCMSData: async () => null,
+      isLoading: false,
+      error: "Not in CMS context",
+      data: null,
+      setData: () => {
       }
-    );
-    GameGrid.displayName = "GameGrid";
+    };
+  }
+  const { isCMSMode, lang, fetchCMSData } = context;
+  const autoFetch = React5.useCallback(
+    async (slug, params) => {
+      if (!isCMSMode) return null;
+      setIsLoading(true);
+      setError(null);
+      try {
+        const result = await fetchCMSData(slug, params);
+        setData(result);
+        return result;
+      } catch (err) {
+        const errorMessage = err instanceof Error ? err.message : "Fetch failed";
+        setError(errorMessage);
+        return null;
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [isCMSMode, fetchCMSData]
+  );
+  return {
+    isCMSMode,
+    lang,
+    fetchCMSData: autoFetch,
+    isLoading,
+    error,
+    data,
+    setData
+  };
+}
+var init_useCMSAware = __esm({
+  "src/hooks/useCMSAware.ts"() {
+    "use strict";
+    init_CMSContext();
   }
 });
 
@@ -226,94 +256,296 @@ var GameCard_exports = {};
 __export(GameCard_exports, {
   GameCard: () => GameCard
 });
-import React5 from "react";
+import React6 from "react";
 import { MapPin as MapPin2, Users as Users2, Timer, Star, Heart } from "lucide-react";
 import { jsx as jsx5, jsxs as jsxs3 } from "react/jsx-runtime";
-var GameCard;
+function GameCardSkeleton() {
+  return /* @__PURE__ */ jsxs3("div", { className: "animate-pulse", children: [
+    /* @__PURE__ */ jsx5("div", { className: "aspect-[4/3] rounded-xl bg-gray-200 mb-3" }),
+    /* @__PURE__ */ jsxs3("div", { className: "space-y-2", children: [
+      /* @__PURE__ */ jsx5("div", { className: "h-4 bg-gray-200 rounded w-3/4" }),
+      /* @__PURE__ */ jsx5("div", { className: "h-3 bg-gray-200 rounded w-1/2" }),
+      /* @__PURE__ */ jsx5("div", { className: "h-3 bg-gray-200 rounded w-1/4" })
+    ] })
+  ] });
+}
+function GameCardContent({ game, lang, className }) {
+  const [liked, setLiked] = React6.useState(false);
+  if (!game) return /* @__PURE__ */ jsx5(GameCardSkeleton, {});
+  return /* @__PURE__ */ jsxs3("a", { href: `/${lang}/game/${game.id}`, className: cn("group block", className), children: [
+    /* @__PURE__ */ jsxs3("div", { className: "relative aspect-[4/3] rounded-xl overflow-hidden bg-gray-100 mb-3", children: [
+      game.images && game.images.length > 0 ? /* @__PURE__ */ jsx5(
+        "img",
+        {
+          src: game.images[0],
+          alt: game.name,
+          className: "w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300",
+          loading: "lazy"
+        }
+      ) : /* @__PURE__ */ jsx5("div", { className: "w-full h-full flex items-center justify-center bg-gray-100", children: /* @__PURE__ */ jsxs3("svg", { className: "w-10 h-10 text-gray-300", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.5", children: [
+        /* @__PURE__ */ jsx5("rect", { x: "3", y: "3", width: "18", height: "18", rx: "2" }),
+        /* @__PURE__ */ jsx5("circle", { cx: "8.5", cy: "8.5", r: "1.5" }),
+        /* @__PURE__ */ jsx5("path", { d: "m21 15-5-5L5 21" })
+      ] }) }),
+      /* @__PURE__ */ jsx5(
+        "button",
+        {
+          onClick: (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            setLiked(!liked);
+          },
+          className: "absolute top-3 right-3 w-8 h-8 flex items-center justify-center rounded-full bg-white/80 hover:bg-white hover:scale-110 transition-all shadow-sm z-10",
+          "aria-label": "Favorito",
+          children: /* @__PURE__ */ jsx5(Heart, { className: `w-4 h-4 ${liked ? "fill-red-500 text-red-500" : "text-gray-600"}` })
+        }
+      ),
+      /* @__PURE__ */ jsx5("div", { className: "absolute inset-x-0 bottom-0 p-3 opacity-0 group-hover:opacity-100 transition-opacity duration-200 bg-black/50 backdrop-blur-sm hidden sm:block", children: /* @__PURE__ */ jsxs3("div", { className: "flex items-center gap-3 text-white text-xs font-medium", children: [
+        /* @__PURE__ */ jsxs3("span", { className: "flex items-center gap-1", children: [
+          /* @__PURE__ */ jsx5(Timer, { className: "w-3.5 h-3.5" }),
+          game.duration > 0 ? `${game.duration} min` : "\u2014"
+        ] }),
+        /* @__PURE__ */ jsxs3("span", { className: "flex items-center gap-1", children: [
+          /* @__PURE__ */ jsx5(Users2, { className: "w-3.5 h-3.5" }),
+          game.players_min === 0 && game.players_max === 0 ? "?" : `${game.players_min}-${game.players_max}`
+        ] }),
+        game.themes?.slice(0, 2).map((t, i) => {
+          const label = typeof t === "string" ? t : t?.theme?.name || t?.name || "";
+          return label ? /* @__PURE__ */ jsx5("span", { className: "bg-white/20 px-2 py-0.5 rounded-full capitalize", children: label }, i) : null;
+        })
+      ] }) })
+    ] }),
+    /* @__PURE__ */ jsxs3("div", { className: "space-y-1", children: [
+      /* @__PURE__ */ jsxs3("div", { className: "flex items-start justify-between gap-2", children: [
+        /* @__PURE__ */ jsx5("h3", { className: "font-semibold text-[15px] text-tropical-text leading-snug line-clamp-1", children: game.name }),
+        /* @__PURE__ */ jsxs3("div", { className: "flex items-center gap-1 shrink-0 mt-0.5", children: [
+          /* @__PURE__ */ jsx5(Star, { className: "w-3.5 h-3.5 fill-current text-tropical-primary" }),
+          /* @__PURE__ */ jsx5("span", { className: "text-sm font-medium text-tropical-text", children: game.rating ? game.rating.toFixed(1) : "4.9" }),
+          game.reviews_count ? /* @__PURE__ */ jsxs3("span", { className: "text-xs text-tropical-text/40", children: [
+            "(",
+            game.reviews_count,
+            ")"
+          ] }) : null
+        ] })
+      ] }),
+      /* @__PURE__ */ jsxs3("p", { className: "text-sm text-tropical-text/60 flex items-center gap-1", children: [
+        /* @__PURE__ */ jsx5(MapPin2, { className: "w-3.5 h-3.5" }),
+        game.city
+      ] }),
+      /* @__PURE__ */ jsxs3("p", { className: "text-sm text-tropical-text/60 sm:hidden", children: [
+        game.duration > 0 ? `${game.duration} min` : "",
+        " \xB7 ",
+        game.players_min,
+        "-",
+        game.players_max,
+        " jug."
+      ] }),
+      game.price_min > 0 && /* @__PURE__ */ jsxs3("p", { className: "text-sm text-tropical-text pt-1", children: [
+        /* @__PURE__ */ jsxs3("span", { className: "font-semibold", children: [
+          game.price_min,
+          "\u20AC"
+        ] }),
+        /* @__PURE__ */ jsx5("span", { className: "text-tropical-text/60 font-normal", children: game.pricing_model === "per_session" ? " / sesi\xF3n" : " / persona" })
+      ] })
+    ] })
+  ] });
+}
+var MOCK_GAMES, GameCard;
 var init_GameCard = __esm({
   "src/components/content/GameCard.tsx"() {
     "use strict";
     init_cn();
+    init_useCMSAware();
+    MOCK_GAMES = [
+      {
+        id: "cms-preview-1",
+        name: "La Mansi\xF3n Encantada",
+        city: "Madrid",
+        players_min: 2,
+        players_max: 6,
+        duration: 60,
+        difficulty: 4,
+        price_min: 25,
+        images: ["https://images.unsplash.com/photo-1566928532775-89a41e2c67da?w=600&h=400&fit=crop"],
+        themes: [{ theme: { name: "Terror", slug: "terror" } }],
+        rating: 4.8,
+        reviews_count: 124,
+        pricing_model: "per_person"
+      },
+      {
+        id: "cms-preview-2",
+        name: "El Secreto del Fara\xF3n",
+        city: "Barcelona",
+        players_min: 3,
+        players_max: 8,
+        duration: 75,
+        difficulty: 3,
+        price_min: 28,
+        images: ["https://images.unsplash.com/photo-1576978085348-6d230e6c4a3a?w=600&h=400&fit=crop"],
+        themes: [{ theme: { name: "Aventura", slug: "aventura" } }],
+        rating: 4.6,
+        reviews_count: 89,
+        pricing_model: "per_person"
+      },
+      {
+        id: "cms-preview-3",
+        name: "Misi\xF3n Imposible",
+        city: "Valencia",
+        players_min: 4,
+        players_max: 10,
+        duration: 90,
+        difficulty: 5,
+        price_min: 22,
+        images: ["https://images.unsplash.com/photo-1587825140708-dfaf72ae4b04?w=600&h=400&fit=crop"],
+        themes: [{ theme: { name: "Sci-Fi", slug: "sci-fi" } }],
+        rating: 4.9,
+        reviews_count: 203,
+        pricing_model: "per_person"
+      }
+    ];
     GameCard = ({ game, lang = "es", className }) => {
-      const [liked, setLiked] = React5.useState(false);
-      return /* @__PURE__ */ jsxs3("a", { href: `/${lang}/game/${game.id}`, className: cn("group block", className), children: [
-        /* @__PURE__ */ jsxs3("div", { className: "relative aspect-[4/3] rounded-xl overflow-hidden bg-gray-100 mb-3", children: [
-          game.images && game.images.length > 0 ? /* @__PURE__ */ jsx5(
-            "img",
-            {
-              src: game.images[0],
-              alt: game.name,
-              className: "w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300",
-              loading: "lazy"
-            }
-          ) : /* @__PURE__ */ jsx5("div", { className: "w-full h-full flex items-center justify-center bg-gray-100", children: /* @__PURE__ */ jsxs3("svg", { className: "w-10 h-10 text-gray-300", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.5", children: [
-            /* @__PURE__ */ jsx5("rect", { x: "3", y: "3", width: "18", height: "18", rx: "2" }),
-            /* @__PURE__ */ jsx5("circle", { cx: "8.5", cy: "8.5", r: "1.5" }),
-            /* @__PURE__ */ jsx5("path", { d: "m21 15-5-5L5 21" })
-          ] }) }),
-          /* @__PURE__ */ jsx5(
-            "button",
-            {
-              onClick: (e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                setLiked(!liked);
-              },
-              className: "absolute top-3 right-3 w-8 h-8 flex items-center justify-center rounded-full bg-white/80 hover:bg-white hover:scale-110 transition-all shadow-sm z-10",
-              "aria-label": "Favorito",
-              children: /* @__PURE__ */ jsx5(Heart, { className: `w-4 h-4 ${liked ? "fill-red-500 text-red-500" : "text-gray-600"}` })
-            }
-          ),
-          /* @__PURE__ */ jsx5("div", { className: "absolute inset-x-0 bottom-0 p-3 opacity-0 group-hover:opacity-100 transition-opacity duration-200 bg-black/50 backdrop-blur-sm hidden sm:block", children: /* @__PURE__ */ jsxs3("div", { className: "flex items-center gap-3 text-white text-xs font-medium", children: [
-            /* @__PURE__ */ jsxs3("span", { className: "flex items-center gap-1", children: [
-              /* @__PURE__ */ jsx5(Timer, { className: "w-3.5 h-3.5" }),
-              game.duration > 0 ? `${game.duration} min` : "\u2014"
-            ] }),
-            /* @__PURE__ */ jsxs3("span", { className: "flex items-center gap-1", children: [
-              /* @__PURE__ */ jsx5(Users2, { className: "w-3.5 h-3.5" }),
-              game.players_min === 0 && game.players_max === 0 ? "?" : `${game.players_min}-${game.players_max}`
-            ] }),
-            game.themes?.slice(0, 2).map((t, i) => {
-              const label = typeof t === "string" ? t : t?.theme?.name || t?.name || "";
-              return label ? /* @__PURE__ */ jsx5("span", { className: "bg-white/20 px-2 py-0.5 rounded-full capitalize", children: label }, i) : null;
-            })
-          ] }) })
-        ] }),
-        /* @__PURE__ */ jsxs3("div", { className: "space-y-1", children: [
-          /* @__PURE__ */ jsxs3("div", { className: "flex items-start justify-between gap-2", children: [
-            /* @__PURE__ */ jsx5("h3", { className: "font-semibold text-[15px] text-tropical-text leading-snug line-clamp-1", children: game.name }),
-            /* @__PURE__ */ jsxs3("div", { className: "flex items-center gap-1 shrink-0 mt-0.5", children: [
-              /* @__PURE__ */ jsx5(Star, { className: "w-3.5 h-3.5 fill-current text-tropical-primary" }),
-              /* @__PURE__ */ jsx5("span", { className: "text-sm font-medium text-tropical-text", children: game.rating ? game.rating.toFixed(1) : "4.9" }),
-              game.reviews_count ? /* @__PURE__ */ jsxs3("span", { className: "text-xs text-tropical-text/40", children: [
-                "(",
-                game.reviews_count,
-                ")"
-              ] }) : null
-            ] })
-          ] }),
-          /* @__PURE__ */ jsxs3("p", { className: "text-sm text-tropical-text/60 flex items-center gap-1", children: [
-            /* @__PURE__ */ jsx5(MapPin2, { className: "w-3.5 h-3.5" }),
-            game.city
-          ] }),
-          /* @__PURE__ */ jsxs3("p", { className: "text-sm text-tropical-text/60 sm:hidden", children: [
-            game.duration > 0 ? `${game.duration} min` : "",
-            " \xB7 ",
-            game.players_min,
-            "-",
-            game.players_max,
-            " jug."
-          ] }),
-          game.price_min > 0 && /* @__PURE__ */ jsxs3("p", { className: "text-sm text-tropical-text pt-1", children: [
-            /* @__PURE__ */ jsxs3("span", { className: "font-semibold", children: [
-              game.price_min,
-              "\u20AC"
-            ] }),
-            /* @__PURE__ */ jsx5("span", { className: "text-tropical-text/60 font-normal", children: game.pricing_model === "per_session" ? " / sesi\xF3n" : " / persona" })
-          ] })
-        ] })
-      ] });
+      const { isCMSMode, data, isLoading } = useCMSAware();
+      if (isCMSMode && !game) {
+        const mockGame = MOCK_GAMES[Math.floor(Math.random() * MOCK_GAMES.length)];
+        return /* @__PURE__ */ jsx5(GameCardContent, { game: mockGame, lang, className });
+      }
+      if (!game) return /* @__PURE__ */ jsx5(GameCardSkeleton, {});
+      return /* @__PURE__ */ jsx5(GameCardContent, { game, lang, className });
     };
+  }
+});
+
+// src/components/content/GameGrid.tsx
+var GameGrid_exports = {};
+__export(GameGrid_exports, {
+  GameGrid: () => GameGrid
+});
+import * as React7 from "react";
+import { jsx as jsx6 } from "react/jsx-runtime";
+var gridClasses, MOCK_GAMES_FOR_GRID, GameGrid;
+var init_GameGrid = __esm({
+  "src/components/content/GameGrid.tsx"() {
+    "use strict";
+    init_cn();
+    init_useCMSAware();
+    init_GameCard();
+    gridClasses = {
+      2: "grid-cols-1 sm:grid-cols-2",
+      3: "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3",
+      4: "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+    };
+    MOCK_GAMES_FOR_GRID = [
+      {
+        id: "cms-grid-1",
+        name: "La Mansi\xF3n Encantada",
+        city: "Madrid",
+        players_min: 2,
+        players_max: 6,
+        duration: 60,
+        difficulty: 4,
+        price_min: 25,
+        images: ["https://images.unsplash.com/photo-1566928532775-89a41e2c67da?w=600&h=400&fit=crop"],
+        themes: [{ theme: { name: "Terror", slug: "terror" } }],
+        rating: 4.8,
+        reviews_count: 124,
+        pricing_model: "per_person"
+      },
+      {
+        id: "cms-grid-2",
+        name: "El Secreto del Fara\xF3n",
+        city: "Barcelona",
+        players_min: 3,
+        players_max: 8,
+        duration: 75,
+        difficulty: 3,
+        price_min: 28,
+        images: ["https://images.unsplash.com/photo-1576978085348-6d230e6c4a3a?w=600&h=400&fit=crop"],
+        themes: [{ theme: { name: "Aventura", slug: "aventura" } }],
+        rating: 4.6,
+        reviews_count: 89,
+        pricing_model: "per_person"
+      },
+      {
+        id: "cms-grid-3",
+        name: "Misi\xF3n Imposible",
+        city: "Valencia",
+        players_min: 4,
+        players_max: 10,
+        duration: 90,
+        difficulty: 5,
+        price_min: 22,
+        images: ["https://images.unsplash.com/photo-1587825140708-dfaf72ae4b04?w=600&h=400&fit=crop"],
+        themes: [{ theme: { name: "Sci-Fi", slug: "sci-fi" } }],
+        rating: 4.9,
+        reviews_count: 203,
+        pricing_model: "per_person"
+      },
+      {
+        id: "cms-grid-4",
+        name: "El Misterio del Biblioteca",
+        city: "Sevilla",
+        players_min: 2,
+        players_max: 4,
+        duration: 60,
+        difficulty: 2,
+        price_min: 20,
+        images: ["https://images.unsplash.com/photo-1481627834876-b7833e8f5570?w=600&h=400&fit=crop"],
+        themes: [{ theme: { name: "Misterio", slug: "misterio" } }],
+        rating: 4.7,
+        reviews_count: 156,
+        pricing_model: "per_person"
+      },
+      {
+        id: "cms-grid-5",
+        name: "Aventuras en el Espacio",
+        city: "Bilbao",
+        players_min: 3,
+        players_max: 6,
+        duration: 75,
+        difficulty: 4,
+        price_min: 30,
+        images: ["https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?w=600&h=400&fit=crop"],
+        themes: [{ theme: { name: "Sci-Fi", slug: "sci-fi" } }],
+        rating: 4.5,
+        reviews_count: 78,
+        pricing_model: "per_person"
+      },
+      {
+        id: "cms-grid-6",
+        name: "La Isla del Tesoro",
+        city: "M\xE1laga",
+        players_min: 4,
+        players_max: 8,
+        duration: 90,
+        difficulty: 3,
+        price_min: 24,
+        images: ["https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=600&h=400&fit=crop"],
+        themes: [{ theme: { name: "Aventura", slug: "aventura" } }],
+        rating: 4.4,
+        reviews_count: 92,
+        pricing_model: "per_person"
+      }
+    ];
+    GameGrid = React7.forwardRef(
+      ({ className, columns = 3, lang = "es", games, children, ...props }, ref) => {
+        const { isCMSMode } = useCMSAware();
+        const displayGames = games || (isCMSMode && !children ? MOCK_GAMES_FOR_GRID : []);
+        return /* @__PURE__ */ jsx6(
+          "div",
+          {
+            ref,
+            className: cn(
+              "grid gap-4 sm:gap-6",
+              gridClasses[columns],
+              className
+            ),
+            ...props,
+            children: displayGames.length > 0 ? displayGames.map((game, index) => game ? /* @__PURE__ */ jsx6(GameCard, { game, lang }, game.id || index) : null) : children
+          }
+        );
+      }
+    );
+    GameGrid.displayName = "GameGrid";
   }
 });
 
@@ -322,8 +554,8 @@ var SectionContainer_exports = {};
 __export(SectionContainer_exports, {
   SectionContainer: () => SectionContainer
 });
-import * as React6 from "react";
-import { jsx as jsx6 } from "react/jsx-runtime";
+import * as React8 from "react";
+import { jsx as jsx7 } from "react/jsx-runtime";
 var bgClasses, paddingClasses, SectionContainer;
 var init_SectionContainer = __esm({
   "src/components/layout/SectionContainer.tsx"() {
@@ -343,9 +575,9 @@ var init_SectionContainer = __esm({
       "lg": "py-12 sm:py-16 lg:py-20",
       "xl": "py-16 sm:py-20 lg:py-24"
     };
-    SectionContainer = React6.forwardRef(
+    SectionContainer = React8.forwardRef(
       ({ className, background = "white", padding = "default", ...props }, ref) => {
-        return /* @__PURE__ */ jsx6(
+        return /* @__PURE__ */ jsx7(
           "div",
           {
             ref,
@@ -368,8 +600,8 @@ var Container_exports = {};
 __export(Container_exports, {
   Container: () => Container
 });
-import * as React7 from "react";
-import { jsx as jsx7 } from "react/jsx-runtime";
+import * as React9 from "react";
+import { jsx as jsx8 } from "react/jsx-runtime";
 var sizeClasses, Container;
 var init_Container = __esm({
   "src/components/layout/Container.tsx"() {
@@ -382,9 +614,9 @@ var init_Container = __esm({
       xl: "max-w-7xl",
       full: "max-w-full"
     };
-    Container = React7.forwardRef(
+    Container = React9.forwardRef(
       ({ className, size = "default", ...props }, ref) => {
-        return /* @__PURE__ */ jsx7(
+        return /* @__PURE__ */ jsx8(
           "div",
           {
             ref,
@@ -407,14 +639,14 @@ var SectionTitle_exports = {};
 __export(SectionTitle_exports, {
   SectionTitle: () => SectionTitle
 });
-import * as React8 from "react";
-import { jsx as jsx8, jsxs as jsxs4 } from "react/jsx-runtime";
+import * as React10 from "react";
+import { jsx as jsx9, jsxs as jsxs4 } from "react/jsx-runtime";
 var SectionTitle;
 var init_SectionTitle = __esm({
   "src/components/layout/SectionTitle.tsx"() {
     "use strict";
     init_cn();
-    SectionTitle = React8.forwardRef(
+    SectionTitle = React10.forwardRef(
       ({ className, title, subtitle, align = "center", ...props }, ref) => {
         return /* @__PURE__ */ jsxs4(
           "div",
@@ -429,8 +661,8 @@ var init_SectionTitle = __esm({
             ),
             ...props,
             children: [
-              /* @__PURE__ */ jsx8("h2", { className: "text-3xl sm:text-4xl lg:text-5xl font-black text-tropical-primary tracking-tight", children: title }),
-              subtitle && /* @__PURE__ */ jsx8("p", { className: "mt-3 text-lg sm:text-xl text-tropical-text/70 max-w-2xl mx-auto", children: subtitle })
+              /* @__PURE__ */ jsx9("h2", { className: "text-3xl sm:text-4xl lg:text-5xl font-black text-tropical-primary tracking-tight", children: title }),
+              subtitle && /* @__PURE__ */ jsx9("p", { className: "mt-3 text-lg sm:text-xl text-tropical-text/70 max-w-2xl mx-auto", children: subtitle })
             ]
           }
         );
@@ -442,9 +674,9 @@ var init_SectionTitle = __esm({
 
 // src/components/ui/Badge.tsx
 import { cva as cva2 } from "class-variance-authority";
-import { jsx as jsx9 } from "react/jsx-runtime";
+import { jsx as jsx10 } from "react/jsx-runtime";
 function Badge({ className, variant, ...props }) {
-  return /* @__PURE__ */ jsx9("div", { className: cn(badgeVariants({ variant }), className), ...props });
+  return /* @__PURE__ */ jsx10("div", { className: cn(badgeVariants({ variant }), className), ...props });
 }
 var badgeVariants;
 var init_Badge = __esm({
@@ -478,27 +710,38 @@ var AdvancedFilters_exports = {};
 __export(AdvancedFilters_exports, {
   AdvancedFilters: () => AdvancedFilters
 });
-import * as React9 from "react";
+import * as React11 from "react";
 import { SlidersHorizontal, X } from "lucide-react";
-import { jsx as jsx10, jsxs as jsxs5 } from "react/jsx-runtime";
-var AdvancedFilters;
+import { jsx as jsx11, jsxs as jsxs5 } from "react/jsx-runtime";
+var CMS_THEMES, AdvancedFilters;
 var init_AdvancedFilters = __esm({
   "src/components/interactive/AdvancedFilters.tsx"() {
     "use strict";
     init_cn();
     init_Button();
     init_Badge();
-    AdvancedFilters = React9.forwardRef(
+    init_useCMSAware();
+    CMS_THEMES = [
+      { label: "Terror", value: "terror" },
+      { label: "Aventura", value: "aventura" },
+      { label: "Misterio", value: "misterio" },
+      { label: "Sci-Fi", value: "sci-fi" },
+      { label: "Comedia", value: "comedia" },
+      { label: "Hist\xF3rico", value: "historico" },
+      { label: "Infantil", value: "infantil" }
+    ];
+    AdvancedFilters = React11.forwardRef(
       ({ className, lang = "es", onApply, ...props }, ref) => {
-        const [isOpen, setIsOpen] = React9.useState(false);
-        const [filters, setFilters] = React9.useState({
+        const [isOpen, setIsOpen] = React11.useState(false);
+        const [filters, setFilters] = React11.useState({
           city: "",
           theme: [],
           difficulty: [],
           priceRange: [0, 200],
           duration: null
         });
-        const themes = [
+        const { isCMSMode } = useCMSAware();
+        const themes = isCMSMode ? CMS_THEMES : [
           { label: lang === "es" ? "Terror" : "Horror", value: "terror" },
           { label: lang === "es" ? "Aventura" : "Adventure", value: "aventura" },
           { label: lang === "es" ? "Misterio" : "Mystery", value: "misterio" },
@@ -538,21 +781,21 @@ var init_AdvancedFilters = __esm({
               onClick: () => setIsOpen(!isOpen),
               className: "flex items-center gap-2",
               children: [
-                /* @__PURE__ */ jsx10(SlidersHorizontal, { className: "w-4 h-4" }),
+                /* @__PURE__ */ jsx11(SlidersHorizontal, { className: "w-4 h-4" }),
                 lang === "es" ? "Filtros" : "Filters",
-                (filters.theme.length > 0 || filters.difficulty.length > 0) && /* @__PURE__ */ jsx10(Badge, { variant: "tropical", className: "ml-1", children: filters.theme.length + filters.difficulty.length })
+                (filters.theme.length > 0 || filters.difficulty.length > 0) && /* @__PURE__ */ jsx11(Badge, { variant: "tropical", className: "ml-1", children: filters.theme.length + filters.difficulty.length })
               ]
             }
           ),
           isOpen && /* @__PURE__ */ jsxs5("div", { className: "mt-4 p-4 bg-white rounded-xl shadow-lg border border-tropical-primary/10", children: [
             /* @__PURE__ */ jsxs5("div", { className: "flex items-center justify-between mb-4", children: [
-              /* @__PURE__ */ jsx10("h3", { className: "font-semibold text-tropical-text", children: lang === "es" ? "Filtros avanzados" : "Advanced filters" }),
-              /* @__PURE__ */ jsx10("button", { onClick: () => setIsOpen(false), className: "p-1 hover:bg-tropical-primary/10 rounded", children: /* @__PURE__ */ jsx10(X, { className: "w-4 h-4" }) })
+              /* @__PURE__ */ jsx11("h3", { className: "font-semibold text-tropical-text", children: lang === "es" ? "Filtros avanzados" : "Advanced filters" }),
+              /* @__PURE__ */ jsx11("button", { onClick: () => setIsOpen(false), className: "p-1 hover:bg-tropical-primary/10 rounded", children: /* @__PURE__ */ jsx11(X, { className: "w-4 h-4" }) })
             ] }),
             /* @__PURE__ */ jsxs5("div", { className: "space-y-4", children: [
               /* @__PURE__ */ jsxs5("div", { children: [
-                /* @__PURE__ */ jsx10("label", { className: "block text-sm font-medium text-tropical-text mb-2", children: lang === "es" ? "Tem\xE1tica" : "Theme" }),
-                /* @__PURE__ */ jsx10("div", { className: "flex flex-wrap gap-2", children: themes.map((theme) => /* @__PURE__ */ jsx10(
+                /* @__PURE__ */ jsx11("label", { className: "block text-sm font-medium text-tropical-text mb-2", children: lang === "es" ? "Tem\xE1tica" : "Theme" }),
+                /* @__PURE__ */ jsx11("div", { className: "flex flex-wrap gap-2", children: themes.map((theme) => /* @__PURE__ */ jsx11(
                   "button",
                   {
                     onClick: () => toggleArrayFilter("theme", theme.value),
@@ -566,8 +809,8 @@ var init_AdvancedFilters = __esm({
                 )) })
               ] }),
               /* @__PURE__ */ jsxs5("div", { children: [
-                /* @__PURE__ */ jsx10("label", { className: "block text-sm font-medium text-tropical-text mb-2", children: lang === "es" ? "Dificultad" : "Difficulty" }),
-                /* @__PURE__ */ jsx10("div", { className: "flex flex-wrap gap-2", children: difficulties.map((diff) => /* @__PURE__ */ jsx10(
+                /* @__PURE__ */ jsx11("label", { className: "block text-sm font-medium text-tropical-text mb-2", children: lang === "es" ? "Dificultad" : "Difficulty" }),
+                /* @__PURE__ */ jsx11("div", { className: "flex flex-wrap gap-2", children: difficulties.map((diff) => /* @__PURE__ */ jsx11(
                   "button",
                   {
                     onClick: () => toggleArrayFilter("difficulty", diff.value),
@@ -581,8 +824,8 @@ var init_AdvancedFilters = __esm({
                 )) })
               ] }),
               /* @__PURE__ */ jsxs5("div", { children: [
-                /* @__PURE__ */ jsx10("label", { className: "block text-sm font-medium text-tropical-text mb-2", children: lang === "es" ? "Ciudad" : "City" }),
-                /* @__PURE__ */ jsx10(
+                /* @__PURE__ */ jsx11("label", { className: "block text-sm font-medium text-tropical-text mb-2", children: lang === "es" ? "Ciudad" : "City" }),
+                /* @__PURE__ */ jsx11(
                   "input",
                   {
                     type: "text",
@@ -594,8 +837,8 @@ var init_AdvancedFilters = __esm({
                 )
               ] }),
               /* @__PURE__ */ jsxs5("div", { className: "flex gap-2 pt-2", children: [
-                /* @__PURE__ */ jsx10(Button, { variant: "ghost", onClick: handleReset, className: "flex-1", children: lang === "es" ? "Resetear" : "Reset" }),
-                /* @__PURE__ */ jsx10(Button, { variant: "default", onClick: handleApply, className: "flex-1", children: lang === "es" ? "Aplicar" : "Apply" })
+                /* @__PURE__ */ jsx11(Button, { variant: "ghost", onClick: handleReset, className: "flex-1", children: lang === "es" ? "Resetear" : "Reset" }),
+                /* @__PURE__ */ jsx11(Button, { variant: "default", onClick: handleApply, className: "flex-1", children: lang === "es" ? "Aplicar" : "Apply" })
               ] })
             ] })
           ] })
@@ -611,16 +854,16 @@ var AuthStatus_exports = {};
 __export(AuthStatus_exports, {
   AuthStatus: () => AuthStatus
 });
-import * as React10 from "react";
+import * as React12 from "react";
 import { User, LogIn, LogOut, Heart as Heart2, Settings } from "lucide-react";
-import { jsx as jsx11, jsxs as jsxs6 } from "react/jsx-runtime";
+import { jsx as jsx12, jsxs as jsxs6 } from "react/jsx-runtime";
 var AuthStatus;
 var init_AuthStatus = __esm({
   "src/components/interactive/AuthStatus.tsx"() {
     "use strict";
     init_cn();
     init_Button();
-    AuthStatus = React10.forwardRef(
+    AuthStatus = React12.forwardRef(
       ({ className, lang = "es", user = null, onLogin, onLogout, ...props }, ref) => {
         if (user) {
           return /* @__PURE__ */ jsxs6("div", { ref, className: cn("flex items-center gap-3", className), ...props, children: [
@@ -630,32 +873,32 @@ var init_AuthStatus = __esm({
                 href: `/${lang}/dashboard`,
                 className: "flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-tropical-primary/10 transition-colors",
                 children: [
-                  /* @__PURE__ */ jsx11(Heart2, { className: "w-4 h-4 text-tropical-primary" }),
-                  /* @__PURE__ */ jsx11("span", { className: "text-sm font-medium text-tropical-text hidden sm:inline", children: lang === "es" ? "Mis favoritos" : "Favorites" })
+                  /* @__PURE__ */ jsx12(Heart2, { className: "w-4 h-4 text-tropical-primary" }),
+                  /* @__PURE__ */ jsx12("span", { className: "text-sm font-medium text-tropical-text hidden sm:inline", children: lang === "es" ? "Mis favoritos" : "Favorites" })
                 ]
               }
             ),
-            /* @__PURE__ */ jsx11(
+            /* @__PURE__ */ jsx12(
               "a",
               {
                 href: `/${lang}/dashboard`,
                 className: "flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-tropical-primary/10 transition-colors",
-                children: /* @__PURE__ */ jsx11(Settings, { className: "w-4 h-4 text-tropical-primary" })
+                children: /* @__PURE__ */ jsx12(Settings, { className: "w-4 h-4 text-tropical-primary" })
               }
             ),
             /* @__PURE__ */ jsxs6("div", { className: "flex items-center gap-2 pl-3 border-l border-tropical-primary/20", children: [
-              /* @__PURE__ */ jsx11("div", { className: "w-8 h-8 rounded-full bg-tropical-primary flex items-center justify-center", children: user.avatar ? /* @__PURE__ */ jsx11("img", { src: user.avatar, alt: user.name || "", className: "w-full h-full rounded-full object-cover" }) : /* @__PURE__ */ jsx11(User, { className: "w-4 h-4 text-white" }) }),
-              /* @__PURE__ */ jsx11("span", { className: "text-sm font-medium text-tropical-text hidden sm:inline", children: user.name || user.email })
+              /* @__PURE__ */ jsx12("div", { className: "w-8 h-8 rounded-full bg-tropical-primary flex items-center justify-center", children: user.avatar ? /* @__PURE__ */ jsx12("img", { src: user.avatar, alt: user.name || "", className: "w-full h-full rounded-full object-cover" }) : /* @__PURE__ */ jsx12(User, { className: "w-4 h-4 text-white" }) }),
+              /* @__PURE__ */ jsx12("span", { className: "text-sm font-medium text-tropical-text hidden sm:inline", children: user.name || user.email })
             ] }),
-            /* @__PURE__ */ jsx11(Button, { variant: "ghost", size: "sm", onClick: onLogout, className: "text-tropical-text/60", children: /* @__PURE__ */ jsx11(LogOut, { className: "w-4 h-4" }) })
+            /* @__PURE__ */ jsx12(Button, { variant: "ghost", size: "sm", onClick: onLogout, className: "text-tropical-text/60", children: /* @__PURE__ */ jsx12(LogOut, { className: "w-4 h-4" }) })
           ] });
         }
         return /* @__PURE__ */ jsxs6("div", { ref, className: cn("flex items-center gap-2", className), ...props, children: [
           /* @__PURE__ */ jsxs6(Button, { variant: "ghost", onClick: onLogin, className: "text-tropical-text", children: [
-            /* @__PURE__ */ jsx11(LogIn, { className: "w-4 h-4 mr-2" }),
+            /* @__PURE__ */ jsx12(LogIn, { className: "w-4 h-4 mr-2" }),
             lang === "es" ? "Iniciar sesi\xF3n" : "Login"
           ] }),
-          /* @__PURE__ */ jsx11(Button, { variant: "default", onClick: onLogin, children: lang === "es" ? "Registrarse" : "Sign up" })
+          /* @__PURE__ */ jsx12(Button, { variant: "default", onClick: onLogin, children: lang === "es" ? "Registrarse" : "Sign up" })
         ] });
       }
     );
@@ -668,21 +911,21 @@ var BookingWidget_exports = {};
 __export(BookingWidget_exports, {
   BookingWidget: () => BookingWidget
 });
-import * as React11 from "react";
+import * as React13 from "react";
 import { Calendar, Clock as Clock2, Users as Users3, CreditCard } from "lucide-react";
-import { jsx as jsx12, jsxs as jsxs7 } from "react/jsx-runtime";
+import { jsx as jsx13, jsxs as jsxs7 } from "react/jsx-runtime";
 var BookingWidget;
 var init_BookingWidget = __esm({
   "src/components/interactive/BookingWidget.tsx"() {
     "use strict";
     init_cn();
     init_Button();
-    BookingWidget = React11.forwardRef(
+    BookingWidget = React13.forwardRef(
       ({ className, lang = "es", room, onBook, ...props }, ref) => {
-        const [selectedDate, setSelectedDate] = React11.useState("");
-        const [selectedTime, setSelectedTime] = React11.useState("");
-        const [players, setPlayers] = React11.useState(room?.minPlayers || 2);
-        const [step, setStep] = React11.useState(1);
+        const [selectedDate, setSelectedDate] = React13.useState("");
+        const [selectedTime, setSelectedTime] = React13.useState("");
+        const [players, setPlayers] = React13.useState(room?.minPlayers || 2);
+        const [step, setStep] = React13.useState(1);
         const today = /* @__PURE__ */ new Date();
         const dates = Array.from({ length: 14 }, (_, i) => {
           const date = new Date(today);
@@ -715,20 +958,20 @@ var init_BookingWidget = __esm({
             ...props,
             children: [
               /* @__PURE__ */ jsxs7("div", { className: "flex items-baseline justify-between mb-4", children: [
-                /* @__PURE__ */ jsx12("h3", { className: "text-lg font-bold text-tropical-text", children: lang === "es" ? "Reservar" : "Book" }),
+                /* @__PURE__ */ jsx13("h3", { className: "text-lg font-bold text-tropical-text", children: lang === "es" ? "Reservar" : "Book" }),
                 room && /* @__PURE__ */ jsxs7("p", { className: "text-2xl font-bold text-tropical-primary", children: [
                   room.price,
                   "\u20AC",
-                  /* @__PURE__ */ jsx12("span", { className: "text-sm font-normal text-tropical-text/60", children: lang === "es" ? " / persona" : " / person" })
+                  /* @__PURE__ */ jsx13("span", { className: "text-sm font-normal text-tropical-text/60", children: lang === "es" ? " / persona" : " / person" })
                 ] })
               ] }),
               /* @__PURE__ */ jsxs7("div", { className: "space-y-4", children: [
                 /* @__PURE__ */ jsxs7("div", { children: [
                   /* @__PURE__ */ jsxs7("label", { className: "flex items-center gap-2 text-sm font-medium text-tropical-text mb-2", children: [
-                    /* @__PURE__ */ jsx12(Calendar, { className: "w-4 h-4 text-tropical-primary" }),
+                    /* @__PURE__ */ jsx13(Calendar, { className: "w-4 h-4 text-tropical-primary" }),
                     lang === "es" ? "Fecha" : "Date"
                   ] }),
-                  /* @__PURE__ */ jsx12("div", { className: "flex gap-2 overflow-x-auto pb-2", children: dates.map((date) => /* @__PURE__ */ jsx12(
+                  /* @__PURE__ */ jsx13("div", { className: "flex gap-2 overflow-x-auto pb-2", children: dates.map((date) => /* @__PURE__ */ jsx13(
                     "button",
                     {
                       onClick: () => {
@@ -746,10 +989,10 @@ var init_BookingWidget = __esm({
                 ] }),
                 selectedDate && /* @__PURE__ */ jsxs7("div", { children: [
                   /* @__PURE__ */ jsxs7("label", { className: "flex items-center gap-2 text-sm font-medium text-tropical-text mb-2", children: [
-                    /* @__PURE__ */ jsx12(Clock2, { className: "w-4 h-4 text-tropical-primary" }),
+                    /* @__PURE__ */ jsx13(Clock2, { className: "w-4 h-4 text-tropical-primary" }),
                     lang === "es" ? "Hora" : "Time"
                   ] }),
-                  /* @__PURE__ */ jsx12("div", { className: "grid grid-cols-4 gap-2", children: times.map((slot) => /* @__PURE__ */ jsx12(
+                  /* @__PURE__ */ jsx13("div", { className: "grid grid-cols-4 gap-2", children: times.map((slot) => /* @__PURE__ */ jsx13(
                     "button",
                     {
                       onClick: () => slot.available && setSelectedTime(slot.time),
@@ -765,11 +1008,11 @@ var init_BookingWidget = __esm({
                 ] }),
                 selectedTime && /* @__PURE__ */ jsxs7("div", { children: [
                   /* @__PURE__ */ jsxs7("label", { className: "flex items-center gap-2 text-sm font-medium text-tropical-text mb-2", children: [
-                    /* @__PURE__ */ jsx12(Users3, { className: "w-4 h-4 text-tropical-primary" }),
+                    /* @__PURE__ */ jsx13(Users3, { className: "w-4 h-4 text-tropical-primary" }),
                     lang === "es" ? "Jugadores" : "Players"
                   ] }),
                   /* @__PURE__ */ jsxs7("div", { className: "flex items-center gap-3", children: [
-                    /* @__PURE__ */ jsx12(
+                    /* @__PURE__ */ jsx13(
                       "button",
                       {
                         onClick: () => setPlayers((p) => Math.max(room?.minPlayers || 1, p - 1)),
@@ -777,8 +1020,8 @@ var init_BookingWidget = __esm({
                         children: "-"
                       }
                     ),
-                    /* @__PURE__ */ jsx12("span", { className: "text-xl font-bold text-tropical-text w-12 text-center", children: players }),
-                    /* @__PURE__ */ jsx12(
+                    /* @__PURE__ */ jsx13("span", { className: "text-xl font-bold text-tropical-text w-12 text-center", children: players }),
+                    /* @__PURE__ */ jsx13(
                       "button",
                       {
                         onClick: () => setPlayers((p) => Math.min(room?.maxPlayers || 10, p + 1)),
@@ -803,7 +1046,7 @@ var init_BookingWidget = __esm({
                     ] })
                   ] }),
                   /* @__PURE__ */ jsxs7(Button, { variant: "cta", className: "w-full", onClick: handleBook, children: [
-                    /* @__PURE__ */ jsx12(CreditCard, { className: "w-4 h-4 mr-2" }),
+                    /* @__PURE__ */ jsx13(CreditCard, { className: "w-4 h-4 mr-2" }),
                     lang === "es" ? "Continuar al pago" : "Continue to payment"
                   ] })
                 ] })
@@ -822,21 +1065,21 @@ var ChatWidget_exports = {};
 __export(ChatWidget_exports, {
   ChatWidget: () => ChatWidget
 });
-import * as React12 from "react";
+import * as React14 from "react";
 import { MessageCircle, X as X2, Send, Minimize2 } from "lucide-react";
-import { Fragment, jsx as jsx13, jsxs as jsxs8 } from "react/jsx-runtime";
+import { Fragment, jsx as jsx14, jsxs as jsxs8 } from "react/jsx-runtime";
 var ChatWidget;
 var init_ChatWidget = __esm({
   "src/components/interactive/ChatWidget.tsx"() {
     "use strict";
     init_cn();
     init_Button();
-    ChatWidget = React12.forwardRef(
+    ChatWidget = React14.forwardRef(
       ({ className, lang = "es", roomName, roomId, ...props }, ref) => {
-        const [isOpen, setIsOpen] = React12.useState(false);
-        const [isMinimized, setIsMinimized] = React12.useState(false);
-        const [message, setMessage] = React12.useState("");
-        const [messages, setMessages] = React12.useState([
+        const [isOpen, setIsOpen] = React14.useState(false);
+        const [isMinimized, setIsMinimized] = React14.useState(false);
+        const [message, setMessage] = React14.useState("");
+        const [messages, setMessages] = React14.useState([
           {
             id: "1",
             text: lang === "es" ? "\xA1Hola! \xBFTienes alguna pregunta sobre esta sala?" : "Hi! Do you have any questions about this room?",
@@ -844,11 +1087,11 @@ var init_ChatWidget = __esm({
             timestamp: /* @__PURE__ */ new Date()
           }
         ]);
-        const messagesEndRef = React12.useRef(null);
+        const messagesEndRef = React14.useRef(null);
         const scrollToBottom = () => {
           messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
         };
-        React12.useEffect(() => {
+        React14.useEffect(() => {
           scrollToBottom();
         }, [messages]);
         const handleSend = () => {
@@ -872,14 +1115,14 @@ var init_ChatWidget = __esm({
           }, 1e3);
         };
         if (!isOpen) {
-          return /* @__PURE__ */ jsx13("div", { ref, className: cn("fixed bottom-6 right-6 z-50", className), ...props, children: /* @__PURE__ */ jsx13(
+          return /* @__PURE__ */ jsx14("div", { ref, className: cn("fixed bottom-6 right-6 z-50", className), ...props, children: /* @__PURE__ */ jsx14(
             Button,
             {
               variant: "default",
               size: "icon",
               className: "w-14 h-14 rounded-full shadow-lg bg-tropical-primary hover:bg-tropical-primary/90",
               onClick: () => setIsOpen(true),
-              children: /* @__PURE__ */ jsx13(MessageCircle, { className: "w-6 h-6 text-white" })
+              children: /* @__PURE__ */ jsx14(MessageCircle, { className: "w-6 h-6 text-white" })
             }
           ) });
         }
@@ -894,47 +1137,47 @@ var init_ChatWidget = __esm({
             ),
             ...props,
             children: [
-              /* @__PURE__ */ jsx13("div", { className: "bg-tropical-primary p-4 flex items-center justify-between", children: isMinimized ? /* @__PURE__ */ jsx13(
+              /* @__PURE__ */ jsx14("div", { className: "bg-tropical-primary p-4 flex items-center justify-between", children: isMinimized ? /* @__PURE__ */ jsx14(
                 "button",
                 {
                   onClick: () => setIsMinimized(false),
                   className: "w-full h-full flex items-center justify-center",
-                  children: /* @__PURE__ */ jsx13(MessageCircle, { className: "w-6 h-6 text-white" })
+                  children: /* @__PURE__ */ jsx14(MessageCircle, { className: "w-6 h-6 text-white" })
                 }
               ) : /* @__PURE__ */ jsxs8(Fragment, { children: [
                 /* @__PURE__ */ jsxs8("div", { children: [
-                  /* @__PURE__ */ jsx13("h4", { className: "text-white font-bold", children: roomName || (lang === "es" ? "Chat de ayuda" : "Support Chat") }),
-                  /* @__PURE__ */ jsx13("p", { className: "text-white/70 text-xs", children: lang === "es" ? "Respuesta en minutos" : "Reply in minutes" })
+                  /* @__PURE__ */ jsx14("h4", { className: "text-white font-bold", children: roomName || (lang === "es" ? "Chat de ayuda" : "Support Chat") }),
+                  /* @__PURE__ */ jsx14("p", { className: "text-white/70 text-xs", children: lang === "es" ? "Respuesta en minutos" : "Reply in minutes" })
                 ] }),
                 /* @__PURE__ */ jsxs8("div", { className: "flex items-center gap-2", children: [
-                  /* @__PURE__ */ jsx13(
+                  /* @__PURE__ */ jsx14(
                     "button",
                     {
                       onClick: () => setIsMinimized(true),
                       className: "p-2 hover:bg-white/20 rounded-lg transition-colors",
-                      children: /* @__PURE__ */ jsx13(Minimize2, { className: "w-4 h-4 text-white" })
+                      children: /* @__PURE__ */ jsx14(Minimize2, { className: "w-4 h-4 text-white" })
                     }
                   ),
-                  /* @__PURE__ */ jsx13(
+                  /* @__PURE__ */ jsx14(
                     "button",
                     {
                       onClick: () => setIsOpen(false),
                       className: "p-2 hover:bg-white/20 rounded-lg transition-colors",
-                      children: /* @__PURE__ */ jsx13(X2, { className: "w-4 h-4 text-white" })
+                      children: /* @__PURE__ */ jsx14(X2, { className: "w-4 h-4 text-white" })
                     }
                   )
                 ] })
               ] }) }),
               !isMinimized && /* @__PURE__ */ jsxs8(Fragment, { children: [
                 /* @__PURE__ */ jsxs8("div", { className: "flex-1 overflow-y-auto p-4 space-y-4", children: [
-                  messages.map((msg) => /* @__PURE__ */ jsx13(
+                  messages.map((msg) => /* @__PURE__ */ jsx14(
                     "div",
                     {
                       className: cn(
                         "flex",
                         msg.isUser ? "justify-end" : "justify-start"
                       ),
-                      children: /* @__PURE__ */ jsx13(
+                      children: /* @__PURE__ */ jsx14(
                         "div",
                         {
                           className: cn(
@@ -947,10 +1190,10 @@ var init_ChatWidget = __esm({
                     },
                     msg.id
                   )),
-                  /* @__PURE__ */ jsx13("div", { ref: messagesEndRef })
+                  /* @__PURE__ */ jsx14("div", { ref: messagesEndRef })
                 ] }),
-                /* @__PURE__ */ jsx13("div", { className: "p-4 border-t border-tropical-primary/10", children: /* @__PURE__ */ jsxs8("div", { className: "flex gap-2", children: [
-                  /* @__PURE__ */ jsx13(
+                /* @__PURE__ */ jsx14("div", { className: "p-4 border-t border-tropical-primary/10", children: /* @__PURE__ */ jsxs8("div", { className: "flex gap-2", children: [
+                  /* @__PURE__ */ jsx14(
                     "input",
                     {
                       type: "text",
@@ -961,7 +1204,7 @@ var init_ChatWidget = __esm({
                       className: "flex-1 px-4 py-2 rounded-xl bg-tropical-card text-tropical-text text-sm outline-none focus:ring-2 focus:ring-tropical-primary/30"
                     }
                   ),
-                  /* @__PURE__ */ jsx13(Button, { variant: "default", size: "icon", onClick: handleSend, children: /* @__PURE__ */ jsx13(Send, { className: "w-4 h-4" }) })
+                  /* @__PURE__ */ jsx14(Button, { variant: "default", size: "icon", onClick: handleSend, children: /* @__PURE__ */ jsx14(Send, { className: "w-4 h-4" }) })
                 ] }) })
               ] })
             ]
@@ -978,21 +1221,30 @@ var MapSearch_exports = {};
 __export(MapSearch_exports, {
   MapSearch: () => MapSearch
 });
-import * as React13 from "react";
+import * as React15 from "react";
 import { MapPin as MapPin3, Navigation, ZoomIn, ZoomOut } from "lucide-react";
-import { jsx as jsx14, jsxs as jsxs9 } from "react/jsx-runtime";
-var MapSearch;
+import { jsx as jsx15, jsxs as jsxs9 } from "react/jsx-runtime";
+var CMS_MAP_MARKERS, MapSearch;
 var init_MapSearch = __esm({
   "src/components/interactive/MapSearch.tsx"() {
     "use strict";
     init_cn();
     init_Button();
-    MapSearch = React13.forwardRef(
+    init_useCMSAware();
+    CMS_MAP_MARKERS = [
+      { id: "cms-map-1", name: "Escape Room Madrid Centro", lat: 40.4168, lng: -3.7038, city: "Madrid", price: 25, rating: 4.8 },
+      { id: "cms-map-2", name: "Adventure Escape Barcelona", lat: 41.3851, lng: 2.1734, city: "Barcelona", price: 22, rating: 4.6 },
+      { id: "cms-map-3", name: "Mystery Rooms Valencia", lat: 39.4699, lng: -0.3763, city: "Valencia", price: 28, rating: 4.9 },
+      { id: "cms-map-4", name: "Escape Challenge Sevilla", lat: 37.3891, lng: -5.9845, city: "Sevilla", price: 24, rating: 4.7 },
+      { id: "cms-map-5", name: "Quest Master Bilbao", lat: 43.263, lng: -2.935, city: "Bilbao", price: 26, rating: 4.5 }
+    ];
+    MapSearch = React15.forwardRef(
       ({ className, lang = "es", markers = [], center = [40.4168, -3.7038], zoom = 12, onMarkerClick, ...props }, ref) => {
-        const mapRef = React13.useRef(null);
-        const [mapZoom, setMapZoom] = React13.useState(zoom);
-        const [selectedMarker, setSelectedMarker] = React13.useState(null);
-        const defaultMarkers = markers.length > 0 ? markers : [
+        const mapRef = React15.useRef(null);
+        const [mapZoom, setMapZoom] = React15.useState(zoom);
+        const [selectedMarker, setSelectedMarker] = React15.useState(null);
+        const { isCMSMode } = useCMSAware();
+        const displayMarkers = markers.length > 0 ? markers : isCMSMode ? CMS_MAP_MARKERS : [
           { id: "1", name: "Escape Room Madrid Centro", lat: 40.4168, lng: -3.7038, city: "Madrid", price: 25, rating: 4.8 },
           { id: "2", name: "Adventure Escape", lat: 40.4298, lng: -3.6898, city: "Madrid", price: 22, rating: 4.6 },
           { id: "3", name: "Mystery Rooms", lat: 40.4088, lng: -3.7158, city: "Madrid", price: 28, rating: 4.9 }
@@ -1007,13 +1259,13 @@ var init_MapSearch = __esm({
             ...props,
             children: [
               /* @__PURE__ */ jsxs9("div", { ref: mapRef, className: "absolute inset-0 bg-gradient-to-br from-tropical-secondary/20 to-tropical-primary/20", children: [
-                /* @__PURE__ */ jsx14("div", { className: "absolute inset-0", style: {
+                /* @__PURE__ */ jsx15("div", { className: "absolute inset-0", style: {
                   backgroundImage: `
               radial-gradient(circle at 30% 40%, rgba(77, 184, 168, 0.1) 0%, transparent 50%),
               radial-gradient(circle at 70% 60%, rgba(0, 151, 178, 0.1) 0%, transparent 50%)
             `
                 } }),
-                defaultMarkers.map((marker) => /* @__PURE__ */ jsx14(
+                displayMarkers.map((marker) => /* @__PURE__ */ jsx15(
                   "button",
                   {
                     onClick: () => {
@@ -1028,7 +1280,7 @@ var init_MapSearch = __esm({
                       left: `${30 + (marker.lng + 3.7) * 100}%`,
                       top: `${50 - (marker.lat - 40.4) * 200}%`
                     },
-                    children: /* @__PURE__ */ jsx14(
+                    children: /* @__PURE__ */ jsx15(
                       "div",
                       {
                         className: cn(
@@ -1036,7 +1288,7 @@ var init_MapSearch = __esm({
                           selectedMarker === marker.id ? "bg-tropical-primary text-white" : "bg-white text-tropical-text hover:bg-tropical-primary hover:text-white"
                         ),
                         children: /* @__PURE__ */ jsxs9("span", { className: "flex items-center gap-1", children: [
-                          /* @__PURE__ */ jsx14(MapPin3, { className: "w-3.5 h-3.5" }),
+                          /* @__PURE__ */ jsx15(MapPin3, { className: "w-3.5 h-3.5" }),
                           marker.price,
                           "\u20AC"
                         ] })
@@ -1045,27 +1297,27 @@ var init_MapSearch = __esm({
                   },
                   marker.id
                 )),
-                /* @__PURE__ */ jsx14("div", { className: "absolute bottom-4 left-4 right-4 flex justify-center", children: /* @__PURE__ */ jsxs9("div", { className: "bg-white/90 backdrop-blur-sm rounded-lg px-4 py-2 shadow-lg flex items-center gap-3", children: [
-                  /* @__PURE__ */ jsx14(Navigation, { className: "w-4 h-4 text-tropical-primary" }),
-                  /* @__PURE__ */ jsx14("span", { className: "text-sm text-tropical-text font-medium", children: lang === "es" ? "Arrastra para mover el mapa" : "Drag to move the map" })
+                /* @__PURE__ */ jsx15("div", { className: "absolute bottom-4 left-4 right-4 flex justify-center", children: /* @__PURE__ */ jsxs9("div", { className: "bg-white/90 backdrop-blur-sm rounded-lg px-4 py-2 shadow-lg flex items-center gap-3", children: [
+                  /* @__PURE__ */ jsx15(Navigation, { className: "w-4 h-4 text-tropical-primary" }),
+                  /* @__PURE__ */ jsx15("span", { className: "text-sm text-tropical-text font-medium", children: lang === "es" ? "Arrastra para mover el mapa" : "Drag to move the map" })
                 ] }) })
               ] }),
               /* @__PURE__ */ jsxs9("div", { className: "absolute top-4 right-4 flex flex-col gap-2", children: [
-                /* @__PURE__ */ jsx14(Button, { variant: "default", size: "icon", onClick: handleZoomIn, className: "bg-white text-tropical-text hover:bg-tropical-primary hover:text-white", children: /* @__PURE__ */ jsx14(ZoomIn, { className: "w-4 h-4" }) }),
-                /* @__PURE__ */ jsx14(Button, { variant: "default", size: "icon", onClick: handleZoomOut, className: "bg-white text-tropical-text hover:bg-tropical-primary hover:text-white", children: /* @__PURE__ */ jsx14(ZoomOut, { className: "w-4 h-4" }) })
+                /* @__PURE__ */ jsx15(Button, { variant: "default", size: "icon", onClick: handleZoomIn, className: "bg-white text-tropical-text hover:bg-tropical-primary hover:text-white", children: /* @__PURE__ */ jsx15(ZoomIn, { className: "w-4 h-4" }) }),
+                /* @__PURE__ */ jsx15(Button, { variant: "default", size: "icon", onClick: handleZoomOut, className: "bg-white text-tropical-text hover:bg-tropical-primary hover:text-white", children: /* @__PURE__ */ jsx15(ZoomOut, { className: "w-4 h-4" }) })
               ] }),
-              selectedMarker && /* @__PURE__ */ jsx14("div", { className: "absolute bottom-20 left-4 right-4 bg-white rounded-xl shadow-lg p-4 animate-slide-up", children: /* @__PURE__ */ jsxs9("div", { className: "flex items-start justify-between", children: [
+              selectedMarker && /* @__PURE__ */ jsx15("div", { className: "absolute bottom-20 left-4 right-4 bg-white rounded-xl shadow-lg p-4 animate-slide-up", children: /* @__PURE__ */ jsxs9("div", { className: "flex items-start justify-between", children: [
                 /* @__PURE__ */ jsxs9("div", { children: [
-                  /* @__PURE__ */ jsx14("h4", { className: "font-bold text-tropical-text", children: defaultMarkers.find((m) => m.id === selectedMarker)?.name }),
-                  /* @__PURE__ */ jsx14("p", { className: "text-sm text-tropical-text/60", children: defaultMarkers.find((m) => m.id === selectedMarker)?.city })
+                  /* @__PURE__ */ jsx15("h4", { className: "font-bold text-tropical-text", children: displayMarkers.find((m) => m.id === selectedMarker)?.name }),
+                  /* @__PURE__ */ jsx15("p", { className: "text-sm text-tropical-text/60", children: displayMarkers.find((m) => m.id === selectedMarker)?.city })
                 ] }),
                 /* @__PURE__ */ jsxs9("div", { className: "text-right", children: [
                   /* @__PURE__ */ jsxs9("p", { className: "text-lg font-bold text-tropical-primary", children: [
-                    defaultMarkers.find((m) => m.id === selectedMarker)?.price,
+                    displayMarkers.find((m) => m.id === selectedMarker)?.price,
                     "\u20AC"
                   ] }),
                   /* @__PURE__ */ jsxs9("p", { className: "text-xs text-tropical-text/60", children: [
-                    defaultMarkers.find((m) => m.id === selectedMarker)?.rating,
+                    displayMarkers.find((m) => m.id === selectedMarker)?.rating,
                     " \u2605"
                   ] })
                 ] })
@@ -1084,9 +1336,9 @@ var UserDashboard_exports = {};
 __export(UserDashboard_exports, {
   UserDashboard: () => UserDashboard
 });
-import * as React14 from "react";
+import * as React16 from "react";
 import { Heart as Heart3, Calendar as Calendar2, ChevronRight, User as User2, Settings as Settings2, LogOut as LogOut2 } from "lucide-react";
-import { jsx as jsx15, jsxs as jsxs10 } from "react/jsx-runtime";
+import { jsx as jsx16, jsxs as jsxs10 } from "react/jsx-runtime";
 var UserDashboard;
 var init_UserDashboard = __esm({
   "src/components/interactive/UserDashboard.tsx"() {
@@ -1094,9 +1346,9 @@ var init_UserDashboard = __esm({
     init_cn();
     init_Button();
     init_Badge();
-    UserDashboard = React14.forwardRef(
+    UserDashboard = React16.forwardRef(
       ({ className, lang = "es", user, bookings = [], favoritesCount = 0, onLogout, ...props }, ref) => {
-        const [activeTab, setActiveTab] = React14.useState("bookings");
+        const [activeTab, setActiveTab] = React16.useState("bookings");
         const defaultBookings = bookings.length > 0 ? bookings : [
           {
             id: "1",
@@ -1119,14 +1371,14 @@ var init_UserDashboard = __esm({
           { id: "settings", label: lang === "es" ? "Ajustes" : "Settings", icon: Settings2 }
         ];
         return /* @__PURE__ */ jsxs10("div", { ref, className: cn("bg-white rounded-2xl shadow-lg overflow-hidden", className), ...props, children: [
-          /* @__PURE__ */ jsx15("div", { className: "bg-gradient-to-r from-tropical-primary to-tropical-secondary p-6", children: /* @__PURE__ */ jsxs10("div", { className: "flex items-center gap-4", children: [
-            /* @__PURE__ */ jsx15("div", { className: "w-16 h-16 rounded-full bg-white/20 flex items-center justify-center", children: user?.avatar ? /* @__PURE__ */ jsx15("img", { src: user.avatar, alt: user.name || "", className: "w-full h-full rounded-full object-cover" }) : /* @__PURE__ */ jsx15(User2, { className: "w-8 h-8 text-white" }) }),
+          /* @__PURE__ */ jsx16("div", { className: "bg-gradient-to-r from-tropical-primary to-tropical-secondary p-6", children: /* @__PURE__ */ jsxs10("div", { className: "flex items-center gap-4", children: [
+            /* @__PURE__ */ jsx16("div", { className: "w-16 h-16 rounded-full bg-white/20 flex items-center justify-center", children: user?.avatar ? /* @__PURE__ */ jsx16("img", { src: user.avatar, alt: user.name || "", className: "w-full h-full rounded-full object-cover" }) : /* @__PURE__ */ jsx16(User2, { className: "w-8 h-8 text-white" }) }),
             /* @__PURE__ */ jsxs10("div", { children: [
-              /* @__PURE__ */ jsx15("h2", { className: "text-xl font-bold text-white", children: user?.name || (lang === "es" ? "Usuario" : "User") }),
-              /* @__PURE__ */ jsx15("p", { className: "text-white/70 text-sm", children: user?.email || "email@example.com" })
+              /* @__PURE__ */ jsx16("h2", { className: "text-xl font-bold text-white", children: user?.name || (lang === "es" ? "Usuario" : "User") }),
+              /* @__PURE__ */ jsx16("p", { className: "text-white/70 text-sm", children: user?.email || "email@example.com" })
             ] })
           ] }) }),
-          /* @__PURE__ */ jsx15("div", { className: "flex border-b border-tropical-primary/10", children: tabs.map((tab) => /* @__PURE__ */ jsxs10(
+          /* @__PURE__ */ jsx16("div", { className: "flex border-b border-tropical-primary/10", children: tabs.map((tab) => /* @__PURE__ */ jsxs10(
             "button",
             {
               onClick: () => setActiveTab(tab.id),
@@ -1135,9 +1387,9 @@ var init_UserDashboard = __esm({
                 activeTab === tab.id ? "text-tropical-primary border-b-2 border-tropical-primary" : "text-tropical-text/60 hover:text-tropical-text"
               ),
               children: [
-                /* @__PURE__ */ jsx15(tab.icon, { className: "w-4 h-4" }),
+                /* @__PURE__ */ jsx16(tab.icon, { className: "w-4 h-4" }),
                 tab.label,
-                tab.id === "favorites" && favoritesCount > 0 && /* @__PURE__ */ jsx15(Badge, { variant: "tropical", className: "ml-1", children: favoritesCount })
+                tab.id === "favorites" && favoritesCount > 0 && /* @__PURE__ */ jsx16(Badge, { variant: "tropical", className: "ml-1", children: favoritesCount })
               ]
             },
             tab.id
@@ -1150,15 +1402,15 @@ var init_UserDashboard = __esm({
                   className: "flex items-center justify-between p-3 rounded-xl bg-tropical-card hover:bg-tropical-primary/10 transition-colors",
                   children: [
                     /* @__PURE__ */ jsxs10("div", { className: "flex items-center gap-3", children: [
-                      /* @__PURE__ */ jsx15("div", { className: cn(
+                      /* @__PURE__ */ jsx16("div", { className: cn(
                         "w-10 h-10 rounded-lg flex items-center justify-center",
                         booking.status === "upcoming" ? "bg-tropical-primary/20" : booking.status === "completed" ? "bg-green-100" : "bg-red-100"
-                      ), children: /* @__PURE__ */ jsx15(Calendar2, { className: cn(
+                      ), children: /* @__PURE__ */ jsx16(Calendar2, { className: cn(
                         "w-5 h-5",
                         booking.status === "upcoming" ? "text-tropical-primary" : booking.status === "completed" ? "text-green-600" : "text-red-600"
                       ) }) }),
                       /* @__PURE__ */ jsxs10("div", { children: [
-                        /* @__PURE__ */ jsx15("p", { className: "font-medium text-tropical-text", children: booking.roomName }),
+                        /* @__PURE__ */ jsx16("p", { className: "font-medium text-tropical-text", children: booking.roomName }),
                         /* @__PURE__ */ jsxs10("p", { className: "text-xs text-tropical-text/60", children: [
                           booking.date,
                           " \u2022 ",
@@ -1166,7 +1418,7 @@ var init_UserDashboard = __esm({
                         ] })
                       ] })
                     ] }),
-                    /* @__PURE__ */ jsx15(
+                    /* @__PURE__ */ jsx16(
                       Badge,
                       {
                         variant: booking.status === "upcoming" ? "tropical" : booking.status === "completed" ? "success" : "destructive",
@@ -1179,29 +1431,29 @@ var init_UserDashboard = __esm({
               )),
               /* @__PURE__ */ jsxs10(Button, { variant: "ghost", className: "w-full justify-between", children: [
                 lang === "es" ? "Ver todas las reservas" : "View all bookings",
-                /* @__PURE__ */ jsx15(ChevronRight, { className: "w-4 h-4" })
+                /* @__PURE__ */ jsx16(ChevronRight, { className: "w-4 h-4" })
               ] })
             ] }),
             activeTab === "favorites" && /* @__PURE__ */ jsxs10("div", { className: "text-center py-8", children: [
-              /* @__PURE__ */ jsx15(Heart3, { className: "w-12 h-12 text-tropical-primary/40 mx-auto mb-3" }),
-              /* @__PURE__ */ jsx15("p", { className: "text-tropical-text/60", children: favoritesCount > 0 ? lang === "es" ? `${favoritesCount} salas favoritas` : `${favoritesCount} favorite rooms` : lang === "es" ? "A\xFAn no tienes favoritos" : "No favorites yet" }),
-              /* @__PURE__ */ jsx15(Button, { variant: "outline", className: "mt-4", children: lang === "es" ? "Explorar salas" : "Explore rooms" })
+              /* @__PURE__ */ jsx16(Heart3, { className: "w-12 h-12 text-tropical-primary/40 mx-auto mb-3" }),
+              /* @__PURE__ */ jsx16("p", { className: "text-tropical-text/60", children: favoritesCount > 0 ? lang === "es" ? `${favoritesCount} salas favoritas` : `${favoritesCount} favorite rooms` : lang === "es" ? "A\xFAn no tienes favoritos" : "No favorites yet" }),
+              /* @__PURE__ */ jsx16(Button, { variant: "outline", className: "mt-4", children: lang === "es" ? "Explorar salas" : "Explore rooms" })
             ] }),
             activeTab === "settings" && /* @__PURE__ */ jsxs10("div", { className: "space-y-3", children: [
               /* @__PURE__ */ jsxs10("button", { className: "w-full flex items-center justify-between p-3 rounded-xl bg-tropical-card hover:bg-tropical-primary/10 transition-colors", children: [
-                /* @__PURE__ */ jsx15("span", { className: "text-tropical-text", children: lang === "es" ? "Editar perfil" : "Edit profile" }),
-                /* @__PURE__ */ jsx15(ChevronRight, { className: "w-4 h-4 text-tropical-text/40" })
+                /* @__PURE__ */ jsx16("span", { className: "text-tropical-text", children: lang === "es" ? "Editar perfil" : "Edit profile" }),
+                /* @__PURE__ */ jsx16(ChevronRight, { className: "w-4 h-4 text-tropical-text/40" })
               ] }),
               /* @__PURE__ */ jsxs10("button", { className: "w-full flex items-center justify-between p-3 rounded-xl bg-tropical-card hover:bg-tropical-primary/10 transition-colors", children: [
-                /* @__PURE__ */ jsx15("span", { className: "text-tropical-text", children: lang === "es" ? "Notificaciones" : "Notifications" }),
-                /* @__PURE__ */ jsx15(ChevronRight, { className: "w-4 h-4 text-tropical-text/40" })
+                /* @__PURE__ */ jsx16("span", { className: "text-tropical-text", children: lang === "es" ? "Notificaciones" : "Notifications" }),
+                /* @__PURE__ */ jsx16(ChevronRight, { className: "w-4 h-4 text-tropical-text/40" })
               ] }),
               /* @__PURE__ */ jsxs10("button", { className: "w-full flex items-center justify-between p-3 rounded-xl bg-tropical-card hover:bg-tropical-primary/10 transition-colors", children: [
-                /* @__PURE__ */ jsx15("span", { className: "text-tropical-text", children: lang === "es" ? "M\xE9todos de pago" : "Payment methods" }),
-                /* @__PURE__ */ jsx15(ChevronRight, { className: "w-4 h-4 text-tropical-text/40" })
+                /* @__PURE__ */ jsx16("span", { className: "text-tropical-text", children: lang === "es" ? "M\xE9todos de pago" : "Payment methods" }),
+                /* @__PURE__ */ jsx16(ChevronRight, { className: "w-4 h-4 text-tropical-text/40" })
               ] }),
-              /* @__PURE__ */ jsx15("div", { className: "pt-4 border-t border-tropical-primary/10", children: /* @__PURE__ */ jsxs10(Button, { variant: "ghost", onClick: onLogout, className: "w-full text-red-500 hover:text-red-600 hover:bg-red-50", children: [
-                /* @__PURE__ */ jsx15(LogOut2, { className: "w-4 h-4 mr-2" }),
+              /* @__PURE__ */ jsx16("div", { className: "pt-4 border-t border-tropical-primary/10", children: /* @__PURE__ */ jsxs10(Button, { variant: "ghost", onClick: onLogout, className: "w-full text-red-500 hover:text-red-600 hover:bg-red-50", children: [
+                /* @__PURE__ */ jsx16(LogOut2, { className: "w-4 h-4 mr-2" }),
                 lang === "es" ? "Cerrar sesi\xF3n" : "Logout"
               ] }) })
             ] })
@@ -1214,12 +1466,12 @@ var init_UserDashboard = __esm({
 });
 
 // src/component-registry.ts
-import * as React15 from "react";
+import * as React17 from "react";
 var registry = [
   {
     name: "Hero Banner",
     slug: "hero-banner",
-    component: React15.lazy(() => Promise.resolve().then(() => (init_HeroBanner(), HeroBanner_exports)).then((m) => ({ default: m.HeroBanner }))),
+    component: React17.lazy(() => Promise.resolve().then(() => (init_HeroBanner(), HeroBanner_exports)).then((m) => ({ default: m.HeroBanner }))),
     defaultProps: {
       title: "Escape Rooms en Espa\xF1a",
       subtitle: "Reserva las mejores experiencias de escape",
@@ -1231,14 +1483,14 @@ var registry = [
   {
     name: "Hero Search Bar",
     slug: "hero-search-bar",
-    component: React15.lazy(() => Promise.resolve().then(() => (init_HeroSearchBar(), HeroSearchBar_exports)).then((m) => ({ default: m.HeroSearchBar }))),
+    component: React17.lazy(() => Promise.resolve().then(() => (init_HeroSearchBar(), HeroSearchBar_exports)).then((m) => ({ default: m.HeroSearchBar }))),
     defaultProps: {},
     description: "Search form with location and query inputs"
   },
   {
     name: "Game Grid",
     slug: "game-grid",
-    component: React15.lazy(() => Promise.resolve().then(() => (init_GameGrid(), GameGrid_exports)).then((m) => ({ default: m.GameGrid }))),
+    component: React17.lazy(() => Promise.resolve().then(() => (init_GameGrid(), GameGrid_exports)).then((m) => ({ default: m.GameGrid }))),
     defaultProps: {
       columns: 3
     },
@@ -1247,14 +1499,14 @@ var registry = [
   {
     name: "Game Card",
     slug: "game-card",
-    component: React15.lazy(() => Promise.resolve().then(() => (init_GameCard(), GameCard_exports)).then((m) => ({ default: m.GameCard }))),
+    component: React17.lazy(() => Promise.resolve().then(() => (init_GameCard(), GameCard_exports)).then((m) => ({ default: m.GameCard }))),
     defaultProps: {},
     description: "Individual game/room card"
   },
   {
     name: "Section Container",
     slug: "section-container",
-    component: React15.lazy(() => Promise.resolve().then(() => (init_SectionContainer(), SectionContainer_exports)).then((m) => ({ default: m.SectionContainer }))),
+    component: React17.lazy(() => Promise.resolve().then(() => (init_SectionContainer(), SectionContainer_exports)).then((m) => ({ default: m.SectionContainer }))),
     defaultProps: {
       background: "white"
     },
@@ -1263,14 +1515,14 @@ var registry = [
   {
     name: "Container",
     slug: "container",
-    component: React15.lazy(() => Promise.resolve().then(() => (init_Container(), Container_exports)).then((m) => ({ default: m.Container }))),
+    component: React17.lazy(() => Promise.resolve().then(() => (init_Container(), Container_exports)).then((m) => ({ default: m.Container }))),
     defaultProps: {},
     description: "Max-width content container"
   },
   {
     name: "Section Title",
     slug: "section-title",
-    component: React15.lazy(() => Promise.resolve().then(() => (init_SectionTitle(), SectionTitle_exports)).then((m) => ({ default: m.SectionTitle }))),
+    component: React17.lazy(() => Promise.resolve().then(() => (init_SectionTitle(), SectionTitle_exports)).then((m) => ({ default: m.SectionTitle }))),
     defaultProps: {
       title: "T\xEDtulo de secci\xF3n",
       subtitle: ""
@@ -1280,42 +1532,42 @@ var registry = [
   {
     name: "Advanced Filters",
     slug: "advanced-filters",
-    component: React15.lazy(() => Promise.resolve().then(() => (init_AdvancedFilters(), AdvancedFilters_exports)).then((m) => ({ default: m.AdvancedFilters }))),
+    component: React17.lazy(() => Promise.resolve().then(() => (init_AdvancedFilters(), AdvancedFilters_exports)).then((m) => ({ default: m.AdvancedFilters }))),
     defaultProps: {},
     description: "Expandable filters for search"
   },
   {
     name: "Auth Status",
     slug: "auth-status",
-    component: React15.lazy(() => Promise.resolve().then(() => (init_AuthStatus(), AuthStatus_exports)).then((m) => ({ default: m.AuthStatus }))),
+    component: React17.lazy(() => Promise.resolve().then(() => (init_AuthStatus(), AuthStatus_exports)).then((m) => ({ default: m.AuthStatus }))),
     defaultProps: {},
     description: "Login/logout status display"
   },
   {
     name: "Booking Widget",
     slug: "booking-widget",
-    component: React15.lazy(() => Promise.resolve().then(() => (init_BookingWidget(), BookingWidget_exports)).then((m) => ({ default: m.BookingWidget }))),
+    component: React17.lazy(() => Promise.resolve().then(() => (init_BookingWidget(), BookingWidget_exports)).then((m) => ({ default: m.BookingWidget }))),
     defaultProps: {},
     description: "Date/time/players selection for booking"
   },
   {
     name: "Chat Widget",
     slug: "chat-widget",
-    component: React15.lazy(() => Promise.resolve().then(() => (init_ChatWidget(), ChatWidget_exports)).then((m) => ({ default: m.ChatWidget }))),
+    component: React17.lazy(() => Promise.resolve().then(() => (init_ChatWidget(), ChatWidget_exports)).then((m) => ({ default: m.ChatWidget }))),
     defaultProps: {},
     description: "Floating chat support widget"
   },
   {
     name: "Map Search",
     slug: "map-search",
-    component: React15.lazy(() => Promise.resolve().then(() => (init_MapSearch(), MapSearch_exports)).then((m) => ({ default: m.MapSearch }))),
+    component: React17.lazy(() => Promise.resolve().then(() => (init_MapSearch(), MapSearch_exports)).then((m) => ({ default: m.MapSearch }))),
     defaultProps: {},
     description: "Interactive map with room markers"
   },
   {
     name: "User Dashboard",
     slug: "user-dashboard",
-    component: React15.lazy(() => Promise.resolve().then(() => (init_UserDashboard(), UserDashboard_exports)).then((m) => ({ default: m.UserDashboard }))),
+    component: React17.lazy(() => Promise.resolve().then(() => (init_UserDashboard(), UserDashboard_exports)).then((m) => ({ default: m.UserDashboard }))),
     defaultProps: {},
     description: "User profile and bookings overview"
   }
