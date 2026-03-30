@@ -1,5 +1,5 @@
 {
-  "name": "@escapemaster/ui-components",
+  "name": "@diegogzt/ui-components",
   "version": "0.1.0-beta.1",
   "description": "EscapeMaster UI Component Library - Shared components for marketplace and admin",
   "main": "./dist/index.js",
@@ -52,5 +52,9 @@
     "escapemaster"
   ],
   "author": "EscapeMaster",
-  "license": "MIT"
+  "license": "MIT",
+  "repository": "github:diegogzt/escapemaster-ui-components",
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  }
 }
